@@ -112,6 +112,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="row">
         <button class="pri" id="btnNext">다음 해 ▶</button>
         <button id="btnAuto">자동 진행</button>
+        <label class="note" style="display:flex;align-items:center;gap:6px">속도
+          <select id="spdSel" title="숫자가 클수록 한 해가 천천히 넘어갑니다">
+            <option value="1">×1 (기본)</option><option value="1.5">×1.5 느리게</option><option value="2">×2 느리게</option><option value="2.5">×2.5 느리게</option><option value="3">×3 매우 느리게</option>
+          </select>
+        </label>
       </div>
     </div>
   </div>
@@ -297,7 +302,8 @@ function newLife(){
   L={country:c,birth:ri(1980,2005),age:0,year:0,tier,traits,N:curN(),
     stats:{int:clamp(3+ri(0,4)+lv.int,0,10),hp:clamp(4+ri(0,4)+lv.hp,0,10),con:clamp(2+ri(0,4)+lv.con,0,10),luck:clamp(2+ri(0,6)+lv.luck,0,10),wealth:clamp(tier.wealth+(traits.includes('rich')?1:0),0,10)},
     study:1,track:null,edu:null,major:null,prestige:0,job:null,exp:0,level:0,jobStart:0,
-    retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{}};
+    retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{},
+    married:false,single:false,marryAge:0,kidBirths:[],noKids:false};
   L.year=L.birth;
   meta.seen.c[c]=1;
 }
@@ -434,6 +440,40 @@ function scheduled(){
     if(j.retire&&a===j.retire)return jobChoice('forced');
     if(!j.retire&&[30,40,50].includes(a))return careerChoice();
   }
+  return familyChoice();
+}
+/* 결혼·자녀: 20대 중반~40대 초반에 선택. 확률·비용은 임시값 */
+const MARRY_AGES=[24,27,31,34,37],KID_AGES=[26,29,32,35,38,41];
+const kidsN=()=>(L.kidBirths||[]).length;
+function familyChoice(){
+  const a=L.age,S=L.stats,med=median(L.country,L.year);
+  if(!L.job&&L.edu!=='uni'&&a<22)return null;
+  if(!L.married&&!L.single&&MARRY_AGES.includes(a)){
+    const p=clamp(.45+.04*S.con+.02*S.wealth+(hasT('social')?.08:0),.2,.9);
+    const cost=.5*med;
+    return {title:`${a}세, 결혼을 생각할 나이`,text:'가정을 이루는 것도 인생의 큰 선택이다. 결혼하면 마음이 안정되고 맞벌이로 살림이 나아지지만, 결혼 비용이 든다.',opts:[
+      {label:'결혼 상대를 찾아본다',desc:`성사 확률 약 ${Math.round(p*100)}% · 비용 ${fmt(L.country,cost)}`,fn(){
+        if(Math.random()<p){
+          L.married=true;L.marryAge=a;L.savings-=cost;S.con=clamp(S.con+.3,0,10);
+          log(`💍 ${a}세에 결혼했다. (결혼 비용 ${fmt(L.country,cost)})`,'good');
+        }else log('💔 좋은 인연을 만나지 못했다.','mut');
+      }},
+      {label:'지금은 일과 커리어에 집중',desc:'나중에 다시 선택할 기회가 온다',fn(){log('결혼은 조금 미루기로 했다.','mut')}},
+      {label:'비혼으로 살기',desc:'결혼 지출 없음 · 이후 결혼 선택지가 나오지 않는다',fn(){L.single=true;log('혼자 사는 삶을 선택했다.','mut')}}]};
+  }
+  if(L.married&&!L.noKids&&kidsN()<3&&a>L.marryAge&&KID_AGES.includes(a)){
+    const p=clamp(a<=35?.85:a<=38?.65:.4,.2,.9);
+    const yc=.18*med;
+    return {title:`${a}세, 자녀 계획`,text:`아이가 생기면 20세가 될 때까지 해마다 양육비(약 ${fmt(L.country,yc)})가 들고, 몸과 마음이 고되다. 대신 노후에 자녀의 도움을 받는다.${kidsN()?` (현재 자녀 ${kidsN()}명)`:''}`,opts:[
+      {label:'아이를 갖는다',desc:`성공 확률 약 ${Math.round(p*100)}% · 출산·초기 비용 ${fmt(L.country,.2*med)}`,fn(){
+        if(Math.random()<p){
+          L.kidBirths=(L.kidBirths||[]).concat([a]);L.savings-=.2*med;S.hp=clamp(S.hp-.2,0,10);
+          log(`👶 아이가 태어났다! (자녀 ${kidsN()}명)`,'good');
+        }else log('이번에는 아이가 생기지 않았다.','mut');
+      }},
+      {label:'지금은 미룬다',desc:'나중에 다시 선택할 기회가 온다',fn(){log('아이는 조금 더 있다가 갖기로 했다.','mut')}},
+      {label:kidsN()?'더 낳지 않는다':'자녀 없이 살기',desc:'양육 부담 없음 · 이후 자녀 선택지가 나오지 않는다',fn(){L.noKids=true;log('가족 계획을 정했다.','mut')}}]};
+  }
   return null;
 }
 
@@ -492,7 +532,7 @@ function stage2(){
   if(a>=7&&a<=18)S.int=clamp(S.int+.15*gk*L.study,0,10);
   if(L.edu==='uni'&&a>=19&&a<=22)S.int=clamp(S.int+.12*gk,0,10);
   if(L.job&&!L.retired)S.con=clamp(S.con+.08*ck,0,10);
-  let hd=a>=60?.15:a>=40?.06:0;if(hasT('tough'))hd*=.8;
+  let hd=a>=60?.15:a>=40?.06:0;if(hasT('tough'))hd*=.8;if(L.married)hd*=.9;
   S.hp=clamp(S.hp-hd,0,10);
 
   const student=L.edu==='uni'&&a>=19&&a<=22;
@@ -515,6 +555,11 @@ function stage2(){
     else log('고등학교에 다닌다.','mut');
   }
   if(a>=19&&!student)L.savings+=L.income-.8*med;
+  /* 가족: 맞벌이 순효과(+), 양육비(-), 노후 자녀 지원(+) */
+  if(L.married&&!L.retired)L.savings+=.1*med;
+  const kb=L.kidBirths||[];
+  for(const b of kb){if(a>b&&a<=b+20)L.savings-=.18*med}
+  if(L.retired&&kb.length)L.savings+=.04*med*kb.length;
   personal(stage3);
 }
 function personal(next){
@@ -607,6 +652,7 @@ function render(){
    <div class="kv"><span>시기</span><b>${L.year}년 (${L.age}세)</b></div>
    <div class="kv"><span>부모</span><b>${L.tier.n}</b></div>
    <div class="kv"><span>상태</span><b>${stageLabel()}${L.job?` (경력 ${L.exp}년)`:''}</b></div>
+   <div class="kv"><span>가족</span><b>${L.married?'기혼':L.single?'비혼':'미혼'}${kidsN()?` · 자녀 ${kidsN()}명`:''}</b></div>
    <div class="kv"><span>올해 소득</span><b>${L.job&&!L.retired?fmt(L.country,L.income):'-'}</b></div>
    <div class="kv"><span>목표 소득</span><b style="color:var(--gold)">${fmt(L.country,tgt)}</b></div>
    <div class="kv"><span>저축/빚</span><b style="color:${L.savings<0?'var(--red)':'inherit'}">${fmt(L.country,L.savings)}</b></div>
@@ -679,10 +725,23 @@ $('#btnStart').onclick=()=>{
 };
 $('#btnContinue').onclick=continueLife;
 $('#btnNext').onclick=advance;
+/* 자동 진행 속도: 기본 간격 × 배율 (배율이 클수록 느림). 선택값은 기기에 기억 */
+const AUTO_BASE=700;
+let autoMul=parseFloat(store.get('jigu_spd'))||1.5;
+if(![1,1.5,2,2.5,3].includes(autoMul))autoMul=1.5;
+$('#spdSel').value=String(autoMul);
+function startAutoTimer(){
+  if(autoTimer)clearInterval(autoTimer);
+  autoTimer=setInterval(()=>{if(L&&!L.pending&&!L.ended)advance()},Math.round(AUTO_BASE*autoMul));
+}
+$('#spdSel').onchange=e=>{
+  autoMul=parseFloat(e.target.value);store.set('jigu_spd',String(autoMul));
+  if(autoTimer)startAutoTimer();
+};
 $('#btnAuto').onclick=()=>{
   if(autoTimer)return stopAuto();
   $('#btnAuto').textContent='⏸ 멈춤';
-  autoTimer=setInterval(()=>{if(L&&!L.pending&&!L.ended)advance()},320);
+  startAutoTimer();
 };
 $('#btnReborn').onclick=()=>show('home');
 $('#btnReset').onclick=()=>{if(confirm('저장된 환생 기록을 모두 지울까요?')){meta=defMeta();save();renderHome()}};
