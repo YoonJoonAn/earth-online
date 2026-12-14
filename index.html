@@ -210,7 +210,7 @@ const EVENTS=[
   {y:1985,c:'JP',dur:2,title:'플라자 합의',news:'엔화 가치가 급등하며 수출 기업이 타격을 입고 자산 거품이 커지기 시작한다.',all:-.01,cat:{fin:.06}},
   {y:1986,c:'KR',dur:3,title:'3저 호황',news:'저유가·저금리·저달러로 수출 호황이 이어진다.',all:.06},
   {y:1987,c:'*',dur:1,title:'블랙 먼데이',news:'뉴욕 증시가 하루 20% 넘게 폭락하며 세계 증시가 출렁인다.',all:-.01,cat:{fin:-.05},job:{trader:-.25}},
-  {y:1988,c:'KR',dur:1,title:'서울 올림픽',news:'서울에서 올림픽이 열려 나라 전체가 들뜬다.',all:.02,job:{athlete:.15}},
+  {y:1988,c:'KR',dur:1,title:'서울 올림픽',news:'서울에서 올림픽이 열려 나라 전체가 들뜬다.',all:.02,job:{athlete:.15},sport:1},
   {y:1990,c:'DE',dur:3,title:'독일 통일',news:'동서독이 통일되며 재건과 건설 수요가 폭증한다.',all:.03,job:{craftsman:.12}},
   {y:1991,c:'JP',dur:3,title:'일본 버블 붕괴',news:'부동산과 주식 거품이 꺼지며 장기 침체가 시작된다.',all:-.04,cat:{fin:-.12}},
   {y:1991,c:'IN',dur:4,title:'인도 경제 자유화',news:'시장 개방 개혁이 시작되며 새로운 기회가 열린다.',all:.04,cat:{tech:.04}},
@@ -220,7 +220,7 @@ const EVENTS=[
   {y:1997,c:'JP',dur:2,title:'일본 금융위기',news:'대형 금융기관들이 잇따라 파산하며 금융 불안이 커진다.',all:-.04,cat:{fin:-.10}},
   {y:1999,c:'BR',dur:2,title:'헤알 위기',news:'환율 방어에 실패해 헤알이 크게 평가절하된다.',all:-.08},
   {y:2000,c:'*',dur:3,title:'닷컴 버블 붕괴',news:'기술주 거품이 꺼지며 정보기술 기업들이 줄줄이 무너진다.',cat:{tech:-.12,fin:-.06},job:{trader:-.15}},
-  {y:2002,c:['KR','JP'],dur:1,title:'한일 월드컵',news:'한국과 일본이 월드컵을 공동 개최하며 특수가 생긴다.',all:.01,job:{athlete:.10,entertainer:.06}},
+  {y:2002,c:['KR','JP'],dur:1,title:'한일 월드컵',news:'한국과 일본이 월드컵을 공동 개최하며 특수가 생긴다.',all:.01,job:{athlete:.10,entertainer:.06},sport:1},
   {y:2008,c:'*',dur:2,title:'글로벌 금융위기',news:'대형 투자은행이 파산하며 전 세계 금융 시장이 얼어붙는다.',all:-.07,cat:{fin:-.20},job:{trader:-.15}},
   {y:2011,c:'JP',dur:2,title:'동일본 대지진',news:'대지진과 쓰나미로 큰 피해가 나고 복구 수요가 생긴다.',all:-.03,job:{craftsman:.10}},
   {y:2015,c:'BR',dur:2,title:'브라질 경기 침체',news:'원자재 가격 하락과 정치 위기로 경제가 크게 위축된다.',all:-.08},
@@ -228,6 +228,17 @@ const EVENTS=[
   {y:2020,c:'*',dur:2,title:'코로나19',news:'전 세계가 팬데믹에 빠져 봉쇄와 거리두기가 이어진다.',all:-.05,cat:{svc:-.15,tech:.05},job:{doctor:.08,creator:.10}},
   {y:2022,c:'*',dur:2,title:'고물가·고금리',news:'물가가 치솟고 각국 중앙은행이 금리를 급격히 올린다.',all:-.03,cat:{fin:-.04}},
   {y:2023,c:'*',dur:3,title:'생성형 AI 붐',news:'생성형 AI가 빠르게 확산되며 관련 직군의 수요가 급증한다.',cat:{tech:.04},job:{dataai:.20}},
+  // 스포츠 대회 (sport:1 이면 구경 선택지가 나온다)
+  {y:1984,c:'US',dur:1,title:'LA 올림픽',news:'로스앤젤레스 올림픽이 열려 흑자 대회로 기록된다.',all:.01,job:{athlete:.10},sport:1},
+  {y:1994,c:'US',dur:1,title:'미국 월드컵',news:'미국에서 월드컵이 열려 축구 열기가 높아진다.',all:.005,job:{athlete:.08},sport:1},
+  {y:1998,c:'*',dur:1,title:'프랑스 월드컵',news:'프랑스 월드컵이 열려 전 세계가 축구에 열광한다.',job:{athlete:.05,entertainer:.03},sport:1},
+  {y:2006,c:'DE',dur:1,title:'독일 월드컵',news:'독일에서 월드컵이 열려 관광과 소비가 활기를 띤다.',all:.015,job:{athlete:.08},cat:{svc:.03},sport:1},
+  {y:2008,c:'*',dur:1,title:'베이징 올림픽',news:'베이징에서 올림픽이 열려 전 세계의 이목이 쏠린다.',job:{athlete:.06},sport:1},
+  {y:2014,c:'BR',dur:1,title:'브라질 월드컵',news:'브라질이 월드컵을 개최하지만 경기 침체 속에 논란도 커진다.',all:.005,job:{athlete:.06,craftsman:.05},sport:1},
+  {y:2016,c:'BR',dur:1,title:'리우 올림픽',news:'리우데자네이루 올림픽이 열리지만 경기 침체와 정치 혼란이 이어진다.',job:{athlete:.06},sport:1},
+  {y:2021,c:'JP',dur:1,title:'도쿄 올림픽',news:'1년 연기된 도쿄 올림픽이 대부분 관중 없이 열린다.',job:{athlete:.04},sport:1},
+  {y:2022,c:'*',dur:1,title:'카타르 월드컵',news:'카타르에서 열린 월드컵에 전 세계가 열광한다.',job:{athlete:.04,entertainer:.03},sport:1},
+  {y:2024,c:'*',dur:1,title:'파리 올림픽',news:'파리에서 올림픽이 열려 세계 각지에서 응원 열기가 이어진다.',job:{athlete:.05},sport:1},
 ];
 const evHit=(e,c)=>e.c==='*'||[].concat(e.c).includes(c);
 
@@ -335,7 +346,7 @@ function newLife(){
   L={country:c,birth:by,age:0,year:0,tier,traits,N:curN(),
     stats:{int:clamp(3+ri(0,4)+lv.int,0,10),hp:clamp(4+ri(0,4)+lv.hp,0,10),con:clamp(2+ri(0,4)+lv.con,0,10),luck:clamp(2+ri(0,6)+lv.luck,0,10),wealth:clamp(tier.wealth+(traits.includes('rich')?1:0),0,10)},
     study:1,track:null,edu:null,major:null,prestige:0,job:null,exp:0,level:0,jobStart:0,
-    retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{},
+    retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{},annuity:[],stock:0,stockMu:.07,stockSd:.16,sportNow:null,
     married:false,single:false,marryAge:0,kidBirths:[],noKids:false};
   L.year=L.birth;
   meta.seen.c[c]=1;
@@ -553,6 +564,7 @@ function advance(){
   for(const e of EVENTS){
     if(e.y===L.year&&evHit(e,L.country)){
       log(T('📰 <b>{t}</b> — {n}',{t:T(e.title),n:T(e.news)}),'news');
+      if(e.sport&&L.age>=8)L.sportNow=e.title;
       meta.seen.e['m:'+e.title]=1;
       if((e.all||0)<=-.05&&L.age>=10)meta.crisis++;
     }
@@ -595,7 +607,78 @@ function stage2(){
   const kb=L.kidBirths||[];
   for(const b of kb){if(a>b&&a<=b+20)L.savings-=.18*med}
   if(L.retired&&kb.length)L.savings+=.04*med*kb.length;
-  personal(stage3);
+  if(L.annuity&&L.annuity.length){for(const x of L.annuity){L.savings+=x.m*med;x.left--}L.annuity=L.annuity.filter(x=>x.left>0)} // 연금복권 지급
+  /* 주식: 은퇴 전(60세)에 정리, 그 전에는 해마다 시장 수익률 반영 */
+  if(L.stock>0){
+    if(a>=60){L.savings+=L.stock;log(T('💼 은퇴를 앞두고 주식을 정리했다. ({a})',{a:fmt(L.country,L.stock)}),'good');L.stock=0}
+    else{
+      const g=mktRet(),before=L.stock;L.stock*=1+g;
+      if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
+    }
+  }
+  sportsFan(()=>invest(()=>lottery(()=>personal(stage3))));
+}
+/* 복권·연금복권: 성인(19~79세)이 되면 해마다 약 10% 확률로 살 기회가 온다.
+   당첨금은 저축에만 더해지고 '목표 소득'에는 포함되지 않는다. 확률·금액은 임시값이며 운이 높으면 당첨 확률이 최대 +50% */
+/* 올림픽·월드컵 같은 스포츠 대회가 열린 해: 직접 가거나, 함께 응원하거나, 관심 없이 지나간다 */
+function sportsFan(next){
+  const title=L.sportNow;L.sportNow=null;
+  if(!title)return next();
+  const med=median(L.country,L.year),cost=.06*med,S=L.stats;
+  return ask({title:T('🏟 {t}',{t:T(title)}),text:T('{t}이(가) 열린 해다. 어떻게 즐길까?',{t:T(title)}),opts:[
+    {label:'경기장에 직접 간다',desc:T('인맥 +0.3 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 갈 수 없다':'',fn(){
+      L.savings-=cost;S.con=clamp(S.con+.3,0,10);log(T('🏟 {t}: 경기장에서 직접 열기를 느꼈다.',{t:T(title)}),'good')}},
+    {label:'친구들과 모여 응원한다',desc:'인맥 +0.15 · 비용 거의 없음',fn(){
+      S.con=clamp(S.con+.15,0,10);log(T('📺 친구들과 {t}을(를) 함께 응원했다.',{t:T(title)}),'good')}},
+    {label:'관심 없다',desc:'평소처럼 지낸다',fn(){log(T('{t}에는 별 관심이 없었다.',{t:T(title)}),'mut')}}]},next);
+}
+/* 주식: 26·33·41·49세에 저축이 있으면 투자 기회가 온다. 수익은 저축에만 반영(목표 소득에는 포함되지 않음).
+   시장 수익률은 시대 사건의 증시 충격(트레이더 소득 변화)을 따라간다. 수치는 임시값 */
+const INVEST_AGES=[26,33,41,49];
+function mktRet(){
+  let sh=0;for(const e of activeEvents())sh+=(e.job&&e.job.trader)||0;
+  return clamp((L.stockMu||.07)+(hasT('investor')?.02:0)+sh*1.2+(L.stockSd||.16)*randn(),-.7,.9);
+}
+function invest(next){
+  if(!INVEST_AGES.includes(L.age))return next();
+  const med=median(L.country,L.year);
+  if(L.savings<.5*med)return next();
+  const a1=.3*L.savings,a2=.5*L.savings;
+  const put=(amt,mu,sd,msg)=>{L.savings-=amt;L.stock=(L.stock||0)+amt;L.stockMu=Math.max(L.stockMu||0,mu);L.stockSd=Math.max(L.stockSd||0,sd);log(T(msg,{a:fmt(L.country,amt)}),'mut')};
+  return ask({title:T('📊 주식 투자'),text:T('모아 둔 저축이 있다. 주식에 투자해 볼까? (수익과 손실은 모두 저축에만 반영된다)'),opts:[
+    {label:'분산 투자 (지수 펀드)',desc:T('저축의 30% ({a}) · 기대수익은 낮지만 안정적',{a:fmt(L.country,a1)}),fn(){put(a1,.07,.16,'📊 지수 펀드에 {a}를 나눠 투자했다.')}},
+    {label:'종목 몰빵·테마주',desc:T('저축의 50% ({a}) · 대박도 쪽박도 가능',{a:fmt(L.country,a2)}),fn(){put(a2,.09,.38,'📊 유망하다는 종목에 {a}를 몰아 넣었다.')}},
+    {label:'투자하지 않는다',desc:'저축을 그대로 둔다',fn(){log('투자는 하지 않기로 했다.','mut')}}]},next);
+}
+const LOTS={KR:['로또 6/45','연금복권 720+'],US:['파워볼','분할 지급 복권'],JP:['로또7','분할 지급 복권'],DE:['로또 6aus49','분할 지급 복권'],IN:['주 복권','분할 지급 복권'],BR:['메가세나','분할 지급 복권']};
+function lottery(next){
+  if(L.age<19||L.age>=80||Math.random()>=.1)return next();
+  const med=median(L.country,L.year),isAnn=Math.random()<.35,name=LOTS[L.country][isAnn?1:0];
+  const cost=(isAnn?.02:.03)*med;
+  return ask({title:'🎟 복권을 살까?',text:T('{n}을(를) 파는 가게 앞을 지나간다. 한 장에 {c}.',{n:T(name),c:fmt(L.country,cost)}),opts:[
+    {label:'한 장 산다',desc:T('운에 맡겨 본다 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 살 수 없다':'',fn(){buyTicket(isAnn,name,cost,med)}},
+    {label:'사지 않는다',desc:'아무 일도 없다',fn(){}}]},next);
+}
+function buyTicket(isAnn,name,cost,med){
+  L.savings-=cost;
+  const S=L.stats,n=T(name),fl=1+LE()/20,r=Math.random();
+  const lump=(id,tier,m,w)=>{meta.seen.e['l:'+id]=1;L.savings+=m*med;if(w)S.wealth=clamp(S.wealth+w,0,10);
+    log(T('🎊 {n} {t} 당첨! 상금 {a}',{n,t:T(tier),a:fmt(L.country,m*med)}),'good')};
+  const ann=(id,tier,m,y,w)=>{meta.seen.e['l:'+id]=1;L.annuity=(L.annuity||[]).concat([{m,left:y}]);if(w)S.wealth=clamp(S.wealth+w,0,10);
+    log(T('🎊 {n} {t} 당첨! 앞으로 {y}년간 매년 {a}씩 받는다.',{n,t:T(tier),y,a:fmt(L.country,m*med)}),'good')};
+  if(!isAnn){
+    if(r<.0003*fl)lump('lotto1','1등',40,2);
+    else if(r<.002*fl)lump('lotto2','2등',3,1);
+    else if(r<.012*fl)lump('lotto3','3등',.4,0);
+    else if(r<.06*fl)lump('lotto4','4등',.03,0);
+    else if(r<.17*fl)lump('lotto5','5등',.005,0);
+    else log(T('🎟 {n}: 이번에는 꽝이었다.',{n}),'mut');
+  }else{
+    if(r<.0004*fl)ann('ann1','1등',1.2,20,1);
+    else if(r<.002*fl)ann('ann2','2등',.25,10,0);
+    else if(r<.012*fl)lump('ann3','3등',.05,0);
+    else log(T('🎟 {n}: 이번에는 꽝이었다.',{n}),'mut');
+  }
 }
 function personal(next){
   const a=L.age,S=L.stats,med=median(L.country,L.year);
@@ -707,6 +790,7 @@ function render(){
    <div class="kv"><span>${T('올해 소득')}</span><b>${L.job&&!L.retired?fmt(L.country,L.income):'-'}</b></div>
    <div class="kv"><span>${T('목표 소득')}</span><b style="color:var(--gold)">${fmt(L.country,tgt)}</b></div>
    <div class="kv"><span>${T('저축/빚')}</span><b style="color:${L.savings<0?'var(--red)':'inherit'}">${fmt(L.country,L.savings)}</b></div>
+   ${L.stock>0?`<div class="kv"><span>${T('주식 평가액')}</span><b>${fmt(L.country,L.stock)}</b></div>`:''}
    <div style="margin-top:8px">${bars}</div>
    <div class="note" style="margin-top:6px">${T('특성:')} ${L.traits.length?L.traits.map(i=>T(TRAITS[i].n)).join(', '):T('없음')}</div>`;
   $('#btnNext').disabled=L.pending||L.ended;
@@ -743,11 +827,13 @@ function renderHome(){
   }).join('');
   const nC=Object.keys(meta.seen.c).length,nJ=Object.keys(meta.seen.j).length;
   const nEm=Object.keys(meta.seen.e).filter(k=>k.startsWith('m:')).length;
-  const nEp=Object.keys(meta.seen.e).filter(k=>!k.startsWith('m:')).length;
+  const nEp=Object.keys(meta.seen.e).filter(k=>!/^[ml]:/.test(k)).length;
+  const nL=Object.keys(meta.seen.e).filter(k=>k.startsWith('l:')).length;
   $('#hDex').innerHTML=`<div class="kv"><span>${T('방문한 나라')}</span><b>${nC} / ${Object.keys(COUNTRIES).length}</b></div>
     <div class="kv"><span>${T('경험한 직업')}</span><b>${nJ} / ${Object.keys(JOBS).length}</b></div>
     <div class="kv"><span>${T('겪은 시대 사건')}</span><b>${nEm} / ${EVENTS.length}</b></div>
     <div class="kv"><span>${T('겪은 건강 사건')}</span><b>${nEp} / ${MINOR.length+MAJOR.length}</b></div>
+    <div class="kv"><span>${T('복권 당첨 종류')}</span><b>${nL} / 8</b></div>
     <div class="kv"><span>${T('경제 위기 누적')}</span><b>${T('{n}회',{n:meta.crisis})}</b></div>`;
   $('#hHist').innerHTML=meta.hist.length?meta.hist.map(h=>`<div>${h.win?'🎉':'💀'} ${COUNTRIES[h.c].flag}${T('{c} {b}년생 · {j} · {a}세 · 최고 {p}% · +{x}P',{c:T(COUNTRIES[h.c].name),b:h.by,j:h.job?T(JOBS[h.job].n):T('무직'),a:h.age,p:Math.round(h.ratio*100),x:h.pts})}</div>`).join(''):`<div class="mut">${T('아직 기록이 없습니다.')}</div>`;
 }
