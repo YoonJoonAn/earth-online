@@ -13,6 +13,9 @@
 | `manifest.webmanifest`, `sw.js`, `icons/` | 모바일 홈 화면 설치(PWA) |
 | `docs/클라우드_설정.md` | 클라우드 저장·구글 로그인·배포·모바일 설치 순서 |
 | `tools/sim.js` | 직업 밸런스 시뮬레이터 |
+| `tools/i18n-check.js` | 번역 누락 검사 (`node tools/i18n-check.js en`) |
+| `locales/` | 번역 파일(`en.js`)과 용어집(`glossary.md`) |
+| `privacy.html` | 개인정보처리방침 (구글 로그인 앱 게시용) |
 
 ## 실행
 - **바로 해보기**: `index.html`을 더블클릭해 브라우저로 엽니다. 이 경우 저장은 이 브라우저에만 됩니다.
