@@ -328,7 +328,11 @@ function newLife(){
   for(const x of TIERS){if(r<x.w){tier=x;break}r-=x.w}
   const traits=meta.equipped.slice(0,3);
   const lv=meta.lv;
-  L={country:c,birth:ri(1980,2005),age:0,year:0,tier,traits,N:curN(),
+  // 태어난 해는 1980~2005 중 무작위. 직전 인생과 5년 이내로 겹치지 않게 해서 시대가 매번 달라지게 한다
+  const lastBy=meta.hist&&meta.hist[0]?meta.hist[0].by:null;
+  let by=ri(1980,2005);
+  for(let k=0;k<20&&lastBy!=null&&Math.abs(by-lastBy)<5;k++)by=ri(1980,2005);
+  L={country:c,birth:by,age:0,year:0,tier,traits,N:curN(),
     stats:{int:clamp(3+ri(0,4)+lv.int,0,10),hp:clamp(4+ri(0,4)+lv.hp,0,10),con:clamp(2+ri(0,4)+lv.con,0,10),luck:clamp(2+ri(0,6)+lv.luck,0,10),wealth:clamp(tier.wealth+(traits.includes('rich')?1:0),0,10)},
     study:1,track:null,edu:null,major:null,prestige:0,job:null,exp:0,level:0,jobStart:0,
     retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{},
