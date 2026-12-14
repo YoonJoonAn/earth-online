@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="지구온라인">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>지구온라인 프로토타입 v0.1</title>
 <style>
 :root{--bg:#0f1419;--panel:#171e26;--panel2:#1e2731;--line:#2a3542;--tx:#e6edf3;--mut:#8b9aab;--acc:#3dd6c3;--gold:#f2b84b;--red:#ff6b6b;--grn:#6bdc8c;--blu:#6ab0ff}
@@ -54,10 +61,24 @@ small.fx{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 .hist div{font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 svg{display:block;width:100%;height:70px;background:var(--panel2);border-radius:8px}
 footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color:var(--mut)}
+html{-webkit-text-size-adjust:100%}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#cloudBox{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){
+  header{flex-wrap:wrap;padding:10px 12px}
+  header .hint{display:none}
+  main{padding:10px}
+  .card{padding:12px}
+  #log{height:250px}
+  .opts{grid-template-columns:1fr}
+  button{min-height:44px}
+  .shop{grid-template-columns:1fr}
+  .pts{font-size:22px}
+}
 </style>
 </head>
 <body>
-<header><h1>🌍 지구온라인</h1><span class="badge">프로토타입 v0.1</span><span class="note">1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span></header>
+<header><h1>🌍 지구온라인</h1><span class="badge">프로토타입 v0.1</span><span class="note hint">1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div></header>
 <main>
 
 <!-- 홈/환생 준비 -->
@@ -104,6 +125,8 @@ footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color
 </main>
 <footer>※ 소득·수명·사건 데이터는 설계 검증용 임시값이며, 정식 버전 전에 통계 출처 확인과 사실 검수가 필요합니다.</footer>
 
+<script src="config.js"></script>
+<script src="cloud.js"></script>
 <script>
 'use strict';
 /* ========== 유틸 ========== */
@@ -118,7 +141,7 @@ let SIM=false;
 
 /* ========== 데이터 (임시값) ========== */
 const EVENT_RATE=1;           // 개인 사건 빈도 배율
-const TARGET_BASE=4, TARGET_STEP=0.5; // 목표 = 중위소득 × (4 + 0.5 × 환생횟수)
+const TARGET_BASE=4, TARGET_STEP=0.4; // 목표 = 중위소득 × (4 + 0.4 × 환생횟수)
 
 const COUNTRIES={
   KR:{name:'한국',flag:'🇰🇷',cur:'KRW',inc:[[1980,2.0e6],[1990,7.0e6],[2000,17e6],[2010,27e6],[2025,42e6]],le:[66,84]},
@@ -130,25 +153,25 @@ const COUNTRIES={
 };
 const CATS={pro:'전문직',tech:'기술',fin:'사무·금융',biz:'사업·창작',svc:'현장·서비스'};
 const JOBS={
-  doctor:{n:'의사',cat:'pro',lo:2,hi:5.0,stat:'int',uni:1,minInt:8,curve:2,train:4},
-  lawyer:{n:'변호사',cat:'pro',lo:1.5,hi:5.6,stat:'int',uni:1,minInt:8,vol:0.1,curve:2,train:3},
-  professor:{n:'교수',cat:'pro',lo:1.2,hi:4.0,stat:'int',uni:1,minInt:8,curve:2,train:3},
-  accountant:{n:'회계사',cat:'pro',lo:1.2,hi:4.3,stat:'int',uni:1,minInt:6,curve:2,train:2},
-  developer:{n:'개발자',cat:'tech',lo:1,hi:4.9,stat:'int',uni:1,minInt:5,since:1985,curve:2},
-  engineer:{n:'엔지니어',cat:'tech',lo:1.1,hi:4.38,stat:'int',uni:1,minInt:5,curve:2},
-  researcher:{n:'연구원',cat:'tech',lo:1,hi:4.2,stat:'int',uni:1,minInt:6,curve:2},
-  dataai:{n:'데이터/AI 전문가',cat:'tech',lo:1.4,hi:5.0,stat:'int',uni:1,minInt:8,since:2010,curve:2},
+  doctor:{n:'의사',cat:'pro',lo:2,hi:6.6,stat:'int',uni:1,minInt:8,curve:5,train:4},
+  lawyer:{n:'변호사',cat:'pro',lo:1.5,hi:7.0,stat:'int',uni:1,minInt:8,vol:0.1,curve:5,train:3},
+  professor:{n:'교수',cat:'pro',lo:1.2,hi:5.0,stat:'int',uni:1,minInt:8,curve:3,train:3},
+  accountant:{n:'회계사',cat:'pro',lo:1.2,hi:5.6,stat:'int',uni:1,minInt:6,curve:3,train:2},
+  developer:{n:'개발자',cat:'tech',lo:1,hi:5.8,stat:'int',uni:1,minInt:5,since:1985,curve:3},
+  engineer:{n:'엔지니어',cat:'tech',lo:1.1,hi:5.6,stat:'int',uni:1,minInt:5,curve:3},
+  researcher:{n:'연구원',cat:'tech',lo:1,hi:5.3,stat:'int',uni:1,minInt:6,curve:3},
+  dataai:{n:'데이터/AI 전문가',cat:'tech',lo:1.4,hi:6.6,stat:'int',uni:1,minInt:8,since:2010,curve:5},
   civil:{n:'공무원',cat:'fin',lo:.9,hi:3.96,stat:'int',minInt:5,curve:2},
-  banker:{n:'은행원',cat:'fin',lo:1.1,hi:4.7,stat:'con',uni:1,minInt:5,curve:2},
+  banker:{n:'은행원',cat:'fin',lo:1.1,hi:6.0,stat:'con',uni:1,minInt:5,curve:3},
   trader:{n:'투자/트레이더',cat:'fin',lo:.5,hi:4.37,stat:'luck',uni:1,minInt:6,vol:0.6,curve:2},
-  manager:{n:'경영 관리자',cat:'fin',lo:1.2,hi:5.76,stat:'con',uni:1,minInt:5,curve:2},
+  manager:{n:'경영 관리자',cat:'fin',lo:1.2,hi:6.8,stat:'con',uni:1,minInt:5,curve:4},
   founder:{n:'창업가',cat:'biz',lo:.2,hi:4.7,stat:'luck',vol:0.9,curve:3.5},
   entertainer:{n:'연예·예술인',cat:'biz',lo:.2,hi:3.98,stat:'luck',vol:0.8,curve:3.5},
   creator:{n:'작가·크리에이터',cat:'biz',lo:.2,hi:3.8,stat:'luck',vol:0.8,curve:3},
-  athlete:{n:'프로 운동선수',cat:'biz',lo:.5,hi:3.92,stat:'hp',minHp:6,retire:38,vol:0.4,curve:2},
+  athlete:{n:'프로 운동선수',cat:'biz',lo:.5,hi:5.2,stat:'hp',minHp:6,retire:38,vol:0.4,curve:2.5},
   craftsman:{n:'기술직·건설',cat:'svc',lo:.8,hi:4.14,stat:'hp',vol:0.12,curve:2},
   factory:{n:'제조업 근로자',cat:'svc',lo:.7,hi:3.85,stat:'hp',curve:2},
-  restaurant:{n:'요식·자영업',cat:'svc',lo:.5,hi:3,stat:'con',vol:.3,curve:1.3},
+  restaurant:{n:'요식·자영업',cat:'svc',lo:.5,hi:4.8,stat:'con',vol:.4,curve:3},
   driver:{n:'운전·물류',cat:'svc',lo:.7,hi:3.85,stat:'hp',curve:2},
 };
 // 거시 이벤트: all=전 직업, cat=계열별, job=직업별 소득 변화율 (dur년 지속)
@@ -215,7 +238,7 @@ const KEY='jigu_meta_v1';
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const defMeta=()=>({points:0,lives:0,wins:0,lv:{int:0,hp:0,con:0,luck:0},owned:[],equipped:[],seen:{c:{},j:{},e:{}},crisis:0,hist:[],lastC:null});
 let meta=(()=>{try{return Object.assign(defMeta(),JSON.parse(store.get(KEY)))}catch(e){return defMeta()}})();
-const save=()=>{if(!SIM)store.set(KEY,JSON.stringify(meta))};
+const save=()=>{if(SIM)return;meta.ts=Date.now();store.set(KEY,JSON.stringify(meta));cloudPush()};
 const curN=()=>TARGET_BASE+TARGET_STEP*meta.lives;
 
 /* ========== 경제 계산 ========== */
@@ -297,7 +320,8 @@ function yearHeader(){
 const LKEY='jigu_life_v1';
 function saveLife(){
   if(SIM||!L)return;
-  if(L.ended)store.del(LKEY);else store.set(LKEY,JSON.stringify(L));
+  if(L.ended)store.del(LKEY);else{L.ts=Date.now();store.set(LKEY,JSON.stringify(L))}
+  cloudPush();
 }
 function continueLife(){
   let s;try{s=JSON.parse(store.get(LKEY))}catch(e){}
@@ -632,6 +656,8 @@ function renderHome(){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cloud==='login'&&typeof Cloud!=='undefined')Cloud.signIn();
+  if(t.dataset.cloud==='logout'&&typeof Cloud!=='undefined')Cloud.signOut().then(renderCloud);
   if(t.dataset.buy){const k=t.dataset.buy,c=statCost(meta.lv[k]);if(meta.points>=c&&meta.lv[k]<5){meta.points-=c;meta.lv[k]++;save();renderHome()}}
   if(t.dataset.trait){const id=t.dataset.trait,c=TRAITS[id].cost;if(meta.points>=c){meta.points-=c;meta.owned.push(id);save();renderHome()}}
   if(t.dataset.eq){const id=t.dataset.eq,i=meta.equipped.indexOf(id);if(i>=0)meta.equipped.splice(i,1);else if(meta.equipped.length<3)meta.equipped.push(id);save();renderHome()}
@@ -661,6 +687,44 @@ $('#btnAuto').onclick=()=>{
 $('#btnReborn').onclick=()=>show('home');
 $('#btnReset').onclick=()=>{if(confirm('저장된 환생 기록을 모두 지울까요?')){meta=defMeta();save();renderHome()}};
 renderHome();
+
+/* ========== 클라우드 동기화 (Supabase, 구글 로그인) ========== */
+function cloudPush(){
+  if(SIM||typeof Cloud==='undefined'||!Cloud.user)return;
+  let life=null;try{life=JSON.parse(store.get(LKEY))}catch(e){}
+  Cloud.push(meta,life);
+}
+let cloudMsg='';
+function renderCloud(){
+  const b=$('#cloudBox');if(!b)return;
+  if(typeof Cloud==='undefined'||!Cloud.enabled){b.innerHTML='<span class="note">💾 이 기기에만 저장 (클라우드 미설정)</span>';return}
+  const st={saving:'저장 중…',in:'동기화됨',error:'동기화 오류'}[Cloud.status]||'';
+  b.innerHTML=Cloud.user
+    ?`<span class="note">☁ ${Cloud.user.email||'로그인됨'} · ${cloudMsg||st}</span><button data-cloud="logout">로그아웃</button>`
+    :`<span class="note">로그인하면 웹·모바일에서 이어집니다</span><button class="pri" data-cloud="login">Google 로그인</button>`;
+}
+// 로그인 직후/시작 시: 로컬과 서버 중 더 최근에 저장된 쪽을 따른다
+async function syncCloud(){
+  if(typeof Cloud==='undefined'||!Cloud.user||(L&&!L.ended))return;
+  const r=await Cloud.pull();
+  if(r===undefined)return; // 읽기 오류: 서버 기록을 덮어쓰지 않도록 중단
+  let local=null;try{local=JSON.parse(store.get(LKEY))}catch(e){}
+  const localTs=Math.max(meta.ts||0,(local&&local.ts)||0);
+  if(r&&r.updated_ms>localTs){
+    meta=Object.assign(defMeta(),r.meta);
+    store.set(KEY,JSON.stringify(meta));
+    if(r.life)store.set(LKEY,JSON.stringify(r.life));else store.del(LKEY);
+    renderHome();cloudMsg='최신 기록을 불러왔습니다';renderCloud();
+    setTimeout(()=>{cloudMsg='';renderCloud()},4000);
+  }else Cloud.push(meta,local);
+}
+if(typeof Cloud!=='undefined'){
+  Cloud.onChange=renderCloud;
+  Cloud.onAuth=u=>{renderCloud();if(u)syncCloud()};
+  Cloud.init().then(u=>{renderCloud();if(u)syncCloud()});
+}
+renderCloud();
+if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ========== 디버그: 밸런스 시뮬레이션 (콘솔에서 __sim(500)) ========== */
 window.__sim=function(n,lives0=0,traits=[]){

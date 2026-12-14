@@ -6,7 +6,7 @@
 // 지능 요건 등으로 직업을 얻지 못한 인생은 집계에서 제외된다(선별 효과 주의).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 
-const FILE = process.env.GAME_FILE || path.join(__dirname, '..', '02_프로토타입.html');
+const FILE = process.env.GAME_FILE || path.join(__dirname, '..', 'index.html');
 const html = fs.readFileSync(FILE, 'utf8');
 const src = html.match(/<script>([\s\S]*)<\/script>/)[1];
 

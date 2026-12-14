@@ -8,7 +8,7 @@ tools: Read, Glob, Grep, Bash
 브라질(BR)은 아메리카권이라 함께 담당한다.
 
 ## 플레이 방식
-- `02_프로토타입.html`의 데이터(`COUNTRIES`, `JOBS`, `EVENTS`)와 규칙을 읽고, `tools/sim.js`로 시뮬레이션을 돌려 본다.
+- `index.html`의 데이터(`COUNTRIES`, `JOBS`, `EVENTS`)와 규칙을 읽고, `tools/sim.js`로 시뮬레이션을 돌려 본다.
 - 미국(US)과 브라질(BR)이 나오는 인생을 중심으로 "내가 이 나라에서 태어났다면" 하는 관점으로 따라가 본다.
 
 ## 이 문화권에서 특히 볼 것
