@@ -149,6 +149,7 @@ footer{color:var(--mut)}
 @keyframes gpglow{50%{box-shadow:0 0 0 12px rgba(242,183,5,.35),0 12px 50px rgba(0,0,0,.3)}}
 @keyframes gsp{50%{transform:scale(1.5) rotate(20deg);opacity:.5}}
 @media(prefers-reduced-motion:reduce){.gp,.gp.win{animation:gpout .3s ease-in 2.4s forwards}.gp i{animation:none}}
+table.admt{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.admt th,.admt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.admt th{color:var(--mut);font-weight:600}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -290,6 +291,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </main>
 <div id="birthFx" class="bfx"></div>
 <div id="howto" class="modal"></div>
+<div id="adminBox" class="modal"></div>
 <footer data-i>※ 소득·수명·사건 데이터는 설계 검증용 임시값이며, 정식 버전 전에 통계 출처 확인과 사실 검수가 필요합니다.</footer>
 
 <script src="locales/en.js"></script>
@@ -1514,6 +1516,34 @@ $('#btnCheer').onclick=()=>{
   if(Date.now()-cheerAt<20000||!L||!L.job||typeof Cloud==='undefined'||!Cloud.sendCheer)return;
   cheerAt=Date.now();Cloud.sendCheer({j:L.job});log('👋 같은 직업의 다른 플레이어들에게 응원을 보냈다.','mut');
 };
+/* 관리자 전용 접속자 패널: 권한은 서버(RLS)가 강제한다. 관리자가 아니면 이 버튼 자체가 동작하지 않고 서버도 0건을 돌려준다 */
+const escH=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function showAdmin(){
+  const m=$('#adminBox');if(!m||typeof Cloud==='undefined'||!Cloud.isAdmin)return;
+  m.style.display='flex';m.innerHTML=`<div class="box"><h3>${T('🔒 관리자 · 접속자')}</h3><p class="note">${T('불러오는 중…')}</p></div>`;
+  const rows=await Cloud.listOnline(3);
+  if(!rows){m.innerHTML=`<div class="box"><h3>${T('🔒 관리자 · 접속자')}</h3><p>${T('접속자 목록을 불러오지 못했습니다.')}</p><button class="pri" id="admOk">${T('닫기')}</button></div>`;$('#admOk').onclick=()=>m.style.display='none';return}
+  const guests=Math.max(0,lobbyList.length-rows.length);
+  const now=Date.now();
+  const tr=rows.map(r=>{const co=COUNTRIES[r.country];const sec=Math.max(0,Math.round((now-new Date(r.seen).getTime())/1000));
+    return `<tr><td>${escH(r.email)}</td><td>${co?co.flag+' '+T(co.name):'-'}</td><td>${r.job&&JOBS[r.job]?T(JOBS[r.job].n):'-'}</td><td>${r.age==null?'-':T('{a}세',{a:r.age})}</td><td>${T('{s}초 전',{s:sec})}</td></tr>`}).join('');
+  m.innerHTML=`<div class="box" style="max-width:640px"><h3>${T('🔒 관리자 · 접속자')}</h3>
+    <p class="note">${T('최근 3분 안에 접속한 로그인 사용자 {n}명 · 비로그인(추정) {g}명',{n:rows.length,g:guests})}</p>
+    ${rows.length?`<table class="admt"><thead><tr><th>${T('계정')}</th><th>${T('나라')}</th><th>${T('직업')}</th><th>${T('나이')}</th><th>${T('마지막')}</th></tr></thead><tbody>${tr}</tbody></table>`:`<p>${T('로그인한 접속자가 없습니다.')}</p>`}
+    <div style="margin-top:12px;display:flex;gap:8px"><button id="admRe">${T('새로고침')}</button><button class="pri" id="admOk">${T('닫기')}</button></div></div>`;
+  $('#admOk').onclick=()=>m.style.display='none';$('#admRe').onclick=showAdmin;
+}
+let beatT=null;
+function startBeat(){
+  if(typeof Cloud==='undefined'||!Cloud.beat||beatT)return;
+  const go=()=>{if(Cloud.user&&!document.hidden)Cloud.beat({c:L?L.country:null,j:L&&L.job?L.job:null,a:L?L.age:null})};
+  go();beatT=setInterval(go,60000);
+}
+async function setupAdmin(){
+  if(typeof Cloud==='undefined'||!Cloud.checkAdmin)return;
+  const ok=await Cloud.checkAdmin();const el=$('#online');
+  if(el){el.style.cursor=ok?'pointer':'';el.title=ok?T('관리자: 눌러서 접속자 보기'):'';el.onclick=ok?showAdmin:null}
+}
 function startLobby(){
   if(typeof Cloud==='undefined'||!Cloud.joinLobby)return;
   Cloud.joinLobby(lobbyInfo,(list,key)=>{lobbyList=list;lobbyKey=key;renderOnline()},pl=>{
@@ -1564,8 +1594,8 @@ async function syncCloud(){
 }
 if(typeof Cloud!=='undefined'){
   Cloud.onChange=renderCloud;
-  Cloud.onAuth=u=>{renderCloud();if(u)syncCloud()};
-  Cloud.init().then(u=>{renderCloud();if(u)syncCloud();startLobby()});
+  Cloud.onAuth=u=>{renderCloud();if(u)syncCloud();startBeat();setupAdmin()};
+  Cloud.init().then(u=>{renderCloud();if(u)syncCloud();startLobby();startBeat();setupAdmin()});
 }
 renderCloud();
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

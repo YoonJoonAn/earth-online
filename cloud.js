@@ -77,6 +77,33 @@
     C.updatePresence = () => { try { ch.track(info()); } catch (e) {} };
     C.sendCheer = pl => { try { ch.send({ type: 'broadcast', event: 'cheer', payload: pl }); } catch (e) {} };
   };
+  // ===== 관리자 전용 접속자 확인 =====
+  // 서버 RLS(docs/supabase/admin_presence.sql)가 권한을 강제한다. 여기서는 내 행을 기록하고, 관리자일 때만 목록을 읽는다.
+  C.isAdmin = false;
+  C.checkAdmin = async function () {
+    C.isAdmin = false;
+    if (!C.client || !C.user) return false;
+    try {
+      const { data, error } = await C.client.from('admins').select('user_id').eq('user_id', C.user.id).maybeSingle();
+      C.isAdmin = !error && !!data;
+    } catch (e) {}
+    return C.isAdmin;
+  };
+  C.beat = async function (info) { // 로그인한 사용자만, 자기 행 1건
+    if (!C.client || !C.user) return;
+    try {
+      await C.client.from('presence_log').upsert({
+        user_id: C.user.id, country: info.c || null, job: info.j || null,
+        age: info.a == null ? null : info.a, seen: new Date().toISOString(),
+      });
+    } catch (e) {}
+  };
+  C.listOnline = async function (minutes) {
+    if (!C.isAdmin) return null;
+    const since = new Date(Date.now() - (minutes || 3) * 60000).toISOString();
+    const { data, error } = await C.client.from('presence_log').select('email,country,job,age,seen').gte('seen', since).order('seen', { ascending: false });
+    return error ? null : data;
+  };
   C.flushNow = flush;
   window.addEventListener('pagehide', () => { flush(); });
   window.Cloud = C;
