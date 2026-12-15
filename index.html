@@ -1222,8 +1222,12 @@ function stageLabel(){
 const STAGES=[
   {from:0,to:6,e:'👶',n:'유아',r:'0–6'},{from:7,to:12,e:'🧒',n:'어린이',r:'7–12'},{from:13,to:18,e:'🧑‍🎓',n:'청소년',r:'13–18'},
   {from:19,to:29,e:'🧑',n:'청년',r:'19–29'},{from:30,to:64,e:'🧑‍💼',n:'어른',r:'30–64'},{from:65,to:999,e:'🧓',n:'노년',r:'65+'}];
+/* 직업 아바타(표시 전용: 성별에 따라 모양만 달라지고 소득·선택지에는 영향 없음) */
+const JOBFACE={doctor:['👨‍⚕️','👩‍⚕️','🧑‍⚕️'],lawyer:['👨‍⚖️','👩‍⚖️','🧑‍⚖️'],professor:['👨‍🏫','👩‍🏫','🧑‍🏫'],accountant:['👨‍💼','👩‍💼','🧑‍💼'],developer:['👨‍💻','👩‍💻','🧑‍💻'],engineer:['👨‍🔧','👩‍🔧','🧑‍🔧'],researcher:['👨‍🔬','👩‍🔬','🧑‍🔬'],dataai:['👨‍💻','👩‍💻','🧑‍💻'],civil:['👨‍💼','👩‍💼','🧑‍💼'],banker:['👨‍💼','👩‍💼','🧑‍💼'],trader:['👨‍💼','👩‍💼','🧑‍💼'],manager:['👨‍💼','👩‍💼','🧑‍💼'],founder:['👨‍💼','👩‍💼','🧑‍💼'],entertainer:['👨‍🎤','👩‍🎤','🧑‍🎤'],creator:['👨‍🎨','👩‍🎨','🧑‍🎨'],athlete:['🏃‍♂️','🏃‍♀️','🏃'],craftsman:['👷‍♂️','👷‍♀️','👷'],factory:['👨‍🏭','👩‍🏭','🧑‍🏭'],restaurant:['👨‍🍳','👩‍🍳','🧑‍🍳'],driver:['🚚','🚚','🚚']};
 function faceFor(st,a){
   const M=L.gender==='M',F=L.gender==='F',g=(m,f,n)=>M?m:F?f:n;
+  const jf=JOBFACE[L.job];
+  if(jf&&(st.n==='청년'||st.n==='어른')&&!(L.edu==='uni'&&a<=22&&st.n==='청년'))return M?jf[0]:F?jf[1]:jf[2];
   switch(st.n){
     case '유아':return '👶';
     case '어린이':return g('👦','👧','🧒');
