@@ -47,7 +47,8 @@ small.fx{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 .lt{position:fixed;left:0;top:0;z-index:55;font-size:46px;line-height:1;background:none;border:0;padding:10px;cursor:pointer;filter:drop-shadow(0 0 10px #ffd34d);animation:fly 15s ease-in-out forwards}
 @keyframes fly{0%{transform:translate(var(--x0),var(--y0)) rotate(0)}25%{transform:translate(var(--x1),var(--y1)) rotate(20deg)}50%{transform:translate(var(--x2),var(--y2)) rotate(-20deg)}75%{transform:translate(var(--x3),var(--y3)) rotate(20deg)}100%{transform:translate(var(--x4),var(--y4)) rotate(0)}}
 .lt:hover{transform:scale(1.2)}
-.other{display:flex;gap:6px;margin-top:8px}
+.other{display:flex;gap:6px;margin-top:8px;grid-column:1/-1;width:100%;min-width:0}
+.other input{min-width:0}
 .other input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:inherit;padding:8px;font:inherit}
 .logbar{display:flex;justify-content:space-between;align-items:center}
 .logbar button{font-size:12px;padding:3px 8px}
@@ -657,20 +658,22 @@ function ask(ch,cont){
   box.innerHTML=`<h3>${T(ch.title)}</h3><p>${T(ch.text)}</p><div class="opts"></div>`;
   const wrap=box.querySelector('.opts');
   if(ch.other){ // '기타'는 아무 효과 없이 지나가며, 어떤 선택을 원했는지만 기록한다(데이터 수집)
-    const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`<b>${T('✍ 기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 효과 없음')}</small>`;
+    const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`<span class="oi">✍</span><span class="ot"><b>${T('기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 효과 없음')}</small></span>`;
     ob.onclick=()=>{
       ob.style.display='none';
-      const row=document.createElement('div');row.className='other';
-      row.innerHTML=`<input maxlength="60" placeholder="${T('하고 싶은 선택을 적어 주세요 (최대 60자)')}"><button class="pri">${T('확인')}</button>`;
+      const row=document.createElement('form');row.className='other';row.setAttribute('autocomplete','off');
+      row.innerHTML=`<input maxlength="60" placeholder="${T('하고 싶은 선택을 적어 주세요 (최대 60자)')}"><button class="pri" type="submit">${T('확인')}</button>`;
       wrap.appendChild(row);const inp=row.querySelector('input');inp.focus();
+      let done=false;
       const go=()=>{
+        if(done)return;
         const v=(typeof inp.value==='string'?inp.value:'').trim().slice(0,60);if(!v)return;
         meta.others=(meta.others||[]).concat([{t:v,q:ch.title,age:L.age,y:L.year,c:L.country}]).slice(-100);save();
-        L.pending=false;box.style.display='none';
+        done=true;L.pending=false;box.style.display='none';
         const esc=v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         log(T('✍ “{t}”(이)라고 마음먹었지만, 현실은 그대로였다.',{t:esc}),'mut');render();cont();
       };
-      row.querySelector('button').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
+      row.onsubmit=e=>{e.preventDefault();go()}; // form 제출 = Enter/확인 버튼 모두 처리, 한글 조합 중 Enter는 브라우저가 알아서 무시
     };
     wrap.appendChild(ob);
   }

@@ -522,6 +522,7 @@ window.LOCALES.en = {
   /* ---------- stage 2 UI ---------- */
   '전체 기록 보기': 'Show full log',
   '기록 접기': 'Collapse log',
+  '기타 (직접 입력)': 'Other (type your own)',
   '✍ 기타 (직접 입력)': '✍ Other (type your own)',
   '하고 싶은 선택을 직접 적는다 · 효과 없음': 'Write what you would rather do · No effect',
   '하고 싶은 선택을 적어 주세요 (최대 60자)': 'Write what you would like to do (max 60 chars)',
