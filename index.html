@@ -133,6 +133,22 @@ footer{color:var(--mut)}
 #sumCard .sumrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:13px}
 #sumCard small.fx{display:inline;margin-left:4px}
 #sumCard .sumst{gap:4px 12px;color:var(--mut)}#sumCard .sumst b{color:var(--tx)}
+/* 깜짝 이벤트 결과 팝업: 화면 중앙에 크게 */
+.gp{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;text-align:center;padding:22px 34px;border-radius:24px;background:rgba(255,255,255,.96);box-shadow:0 12px 50px rgba(0,0,0,.3);animation:gpin .5s cubic-bezier(.2,1.4,.4,1) both,gpout .5s ease-in 2.1s forwards;cursor:pointer;max-width:92vw}
+.gp.win{border:3px solid #f2b705;animation:gpin .5s cubic-bezier(.2,1.4,.4,1) both,gpglow 1s ease-in-out 3,gpout .5s ease-in 3.1s forwards}
+.gp.lose{border:3px solid #c9d3d8}
+.gp .gt{font-size:18px;font-weight:700;color:var(--tx)}
+.gp .ga{font-size:48px;font-weight:800;line-height:1.2;margin:4px 0}
+.gp.win .ga{color:#1a8f4c}.gp.lose .ga{color:#c0392b}
+.gp .gs{font-size:13px;color:var(--mut)}
+.gp small.fx{display:block;font-size:13px;margin:0}.gp .gs small.fx{display:inline;margin-left:4px}
+.gp i{position:absolute;font-style:normal;font-size:22px;animation:gsp 1s ease-in-out infinite}
+.gp i:nth-child(1){left:-10px;top:-10px}.gp i:nth-child(2){right:-10px;top:-12px;animation-delay:.15s}.gp i:nth-child(3){left:-14px;bottom:10px;animation-delay:.3s}.gp i:nth-child(4){right:-14px;bottom:8px;animation-delay:.45s}.gp i:nth-child(5){left:45%;top:-20px;animation-delay:.6s}.gp i:nth-child(6){left:48%;bottom:-18px;animation-delay:.75s}
+@keyframes gpin{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes gpout{to{opacity:0;transform:translate(-50%,-62%) scale(.95)}}
+@keyframes gpglow{50%{box-shadow:0 0 0 12px rgba(242,183,5,.35),0 12px 50px rgba(0,0,0,.3)}}
+@keyframes gsp{50%{transform:scale(1.5) rotate(20deg);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.gp,.gp.win{animation:gpout .3s ease-in 2.4s forwards}.gp i{animation:none}}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -1110,12 +1126,23 @@ function lottery(next){
     {label:'한 장 산다',desc:T('운에 맡겨 본다 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 살 수 없다':'',fn(){buyTicket(isAnn,name,cost,med)}},
     {label:'사지 않는다',desc:'아무 일도 없다',fn(){}}]},next);
 }
+/* 깜짝 이벤트 결과를 화면 중앙에 크게(±금액, 반짝임) 보여 준다. 표시 전용 */
+function popGain(amt,title,sub,kind){
+  if(SIM||typeof document==='undefined'||!document.body||!document.body.appendChild)return;
+  let el=document.getElementById('gainPop');if(el)el.remove();
+  el=document.createElement('div');el.id='gainPop';el.className='gp '+kind;el.setAttribute('role','status');
+  const sp=kind==='win'?'<i>✨</i><i>✨</i><i>✨</i><i>✨</i><i>✨</i><i>✨</i>':'';
+  el.innerHTML=`${sp}<div class="gt">${title}</div><div class="ga">${amt}</div>${sub?`<div class="gs">${sub}</div>`:''}`;
+  document.body.appendChild(el);
+  const rm=()=>el.remove();el.onclick=rm;setTimeout(rm,kind==='win'?3600:2600);
+}
 function buyTicket(isAnn,name,cost,med){
+  let res=null;
   L.savings-=cost;
   const S=L.stats,n=T(name),fl=1+LE()/20,r=Math.random();
-  const lump=(id,tier,m,w)=>{meta.seen.e['l:'+id]=1;L.savings+=m*med;if(w)S.wealth=clamp(S.wealth+w,0,10);
+  const lump=(id,tier,m,w)=>{res={net:m*med-cost,title:T('🎊 {t} 당첨!',{t:T(tier)}),sub:T('상금 {a} · 복권값 {c} 차감',{a:fmt(L.country,m*med),c:fmt(L.country,cost)}),win:1};meta.seen.e['l:'+id]=1;L.savings+=m*med;if(w)S.wealth=clamp(S.wealth+w,0,10);
     log(T('🎊 {n} {t} 당첨! 상금 {a}',{n,t:T(tier),a:fmt(L.country,m*med)}),'good')};
-  const ann=(id,tier,m,y,w)=>{meta.seen.e['l:'+id]=1;L.annuity=(L.annuity||[]).concat([{m,left:y}]);if(w)S.wealth=clamp(S.wealth+w,0,10);
+  const ann=(id,tier,m,y,w)=>{res={net:-cost,title:T('🎊 {t} 당첨!',{t:T(tier)}),sub:T('앞으로 {y}년간 매년 +{a}',{y,a:fmt(L.country,m*med)}),win:1,ann:fmt(L.country,m*med)};meta.seen.e['l:'+id]=1;L.annuity=(L.annuity||[]).concat([{m,left:y}]);if(w)S.wealth=clamp(S.wealth+w,0,10);
     log(T('🎊 {n} {t} 당첨! 앞으로 {y}년간 매년 {a}씩 받는다.',{n,t:T(tier),y,a:fmt(L.country,m*med)}),'good')};
   if(!isAnn){
     if(r<.0003*fl)lump('lotto1','1등',40,2);
@@ -1130,6 +1157,9 @@ function buyTicket(isAnn,name,cost,med){
     else if(r<.012*fl)lump('ann3','3등',.05,0);
     else log(T('🎟 {n}: 이번에는 꽝이었다. <b>−{c}</b>',{n,c:fmt(L.country,cost)}),'mut');
   }
+  if(res){const big=res.ann?'+'+res.ann+T('/년'):(res.net>=0?'+':'−')+fmt(L.country,Math.abs(res.net));
+    popGain(big,res.title,res.sub,'win')}
+  else popGain('−'+fmt(L.country,cost),T('😅 꽝!'),T('복권값 {c}',{c:fmt(L.country,cost)}),'lose');
 }
 function personal(next){
   const a=L.age,S=L.stats,med=median(L.country,L.year);

@@ -151,6 +151,12 @@ window.LOCALES.en = {
 
   /* ---------- time / numbers ---------- */
   '{y}년 · {a}세': '{y} · Age {a}',
+  '🎊 {t} 당첨!': '🎊 {t} prize!',
+  '상금 {a} · 복권값 {c} 차감': 'Prize {a} · minus ticket {c}',
+  '앞으로 {y}년간 매년 +{a}': '+{a} every year for {y} years',
+  '/년': '/yr',
+  '😅 꽝!': '😅 No luck!',
+  '복권값 {c}': 'Ticket {c}',
   '{a}세': 'Age {a}',
   '{y}년': '{y}',
   '{y}년 ({a}세)': '{y} (Age {a})',
