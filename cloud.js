@@ -62,6 +62,21 @@
     });
     setStatus(error ? 'error' : 'in');
   }
+  // 실시간 접속자(presence)와 같은 직업 응원(broadcast). 개인 식별 정보는 보내지 않는다.
+  C.joinLobby = function (info, onSync, onCheer) {
+    if (!C.client || C.ch) return;
+    const key = Math.random().toString(36).slice(2, 10);
+    const ch = C.client.channel('lobby', { config: { presence: { key }, broadcast: { self: false } } });
+    ch.on('presence', { event: 'sync' }, () => {
+      const list = Object.values(ch.presenceState()).map(a => a[0]).filter(Boolean);
+      onSync(list, key);
+    });
+    ch.on('broadcast', { event: 'cheer' }, m => onCheer(m && m.payload));
+    ch.subscribe(st => { if (st === 'SUBSCRIBED') ch.track(info()); });
+    C.ch = ch;
+    C.updatePresence = () => { try { ch.track(info()); } catch (e) {} };
+    C.sendCheer = pl => { try { ch.send({ type: 'broadcast', event: 'cheer', payload: pl }); } catch (e) {} };
+  };
   C.flushNow = flush;
   window.addEventListener('pagehide', () => { flush(); });
   window.Cloud = C;

@@ -136,7 +136,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
-<header><h1>🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><button id="btnHelp" data-i>❔ 게임 방법</button><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
+<header><h1>🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><span id="online" class="note"></span><button id="btnCheer" style="display:none"></button><button id="btnHelp" data-i>❔ 게임 방법</button><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
 <main>
 
 <!-- 홈/환생 준비 -->
@@ -146,7 +146,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div><div class="note" data-i>환생 포인트</div><div class="pts" id="hPts">0</div></div>
       <div><div class="note" data-i>환생 횟수 / 성공</div><div class="big" id="hLives">0 / 0</div></div>
       <div><div class="note" data-i>다음 인생 목표</div><div class="big" id="hTarget">-</div></div>
-      <div class="row"><button class="pri" id="btnContinue" style="display:none" data-i>▶ 이어하기</button><button class="pri" id="btnStart" data-i>🌱 인생 시작</button><button id="btnReset" data-i>저장 초기화</button></div>
+      <div class="row"><button class="pri" id="btnContinue" style="display:none" data-i>▶ 이어하기</button><select id="ctSel" title="대륙"></select><button class="pri" id="btnStart" data-i>🌱 인생 시작</button><button id="btnReset" data-i>저장 초기화</button></div>
     </div>
   </div>
   <div class="card"><h2 data-i>시작 스탯 보너스 (같은 항목은 올릴수록 비싸집니다)</h2><div class="shop" id="hShop"></div></div>
@@ -225,7 +225,19 @@ const COUNTRIES={
   DE:{name:'독일',flag:'🇩🇪',cur:'EUR',inc:[[1980,10e3],[1990,15e3],[2000,22e3],[2010,29e3],[2025,46e3]],le:[73,81]},
   IN:{name:'인도',flag:'🇮🇳',cur:'INR',inc:[[1980,2.5e3],[1990,7e3],[2000,18e3],[2010,55e3],[2025,180e3]],le:[54,72]},
   BR:{name:'브라질',flag:'🇧🇷',cur:'BRL',inc:[[1980,400],[1994,3.5e3],[2000,7e3],[2010,17e3],[2025,36e3]],le:[63,76]},
+  CN:{name:'중국',flag:'🇨🇳',cur:'CNY',inc:[[1980,400],[1990,1500],[2000,7e3],[2010,25e3],[2025,70e3]],le:[66,78]},
+  GB:{name:'영국',flag:'🇬🇧',cur:'GBP',inc:[[1980,6e3],[1990,12e3],[2000,19e3],[2010,25e3],[2025,36e3]],le:[73,81]},
+  FR:{name:'프랑스',flag:'🇫🇷',cur:'EUR',inc:[[1980,8e3],[1990,14e3],[2000,19e3],[2010,26e3],[2025,36e3]],le:[74,83]},
+  MX:{name:'멕시코',flag:'🇲🇽',cur:'MXN',inc:[[1980,12e3],[1990,20e3],[2000,45e3],[2010,85e3],[2025,150e3]],le:[67,75]},
+  AR:{name:'아르헨티나',flag:'🇦🇷',cur:'ARS',inc:[[1980,6e3],[1990,8e3],[2000,12e3],[2010,60e3],[2025,6e6]],le:[70,77]},
+  NG:{name:'나이지리아',flag:'🇳🇬',cur:'NGN',inc:[[1980,400],[1990,4e3],[2000,62e3],[2010,135e3],[2025,1.5e6]],le:[45,54]},
+  ZA:{name:'남아프리카공화국',flag:'🇿🇦',cur:'ZAR',inc:[[1980,2.5e3],[1990,9e3],[2000,25e3],[2010,60e3],[2025,110e3]],le:[58,66]},
+  EG:{name:'이집트',flag:'🇪🇬',cur:'EGP',inc:[[1980,500],[1990,2e3],[2000,6e3],[2010,15e3],[2025,60e3]],le:[58,72]},
+  AU:{name:'호주',flag:'🇦🇺',cur:'AUD',inc:[[1980,9e3],[1990,22e3],[2000,35e3],[2010,60e3],[2025,80e3]],le:[74,83]},
 };
+/* 대륙 분류 (남극은 거주자가 없어 제외). 처음에 대륙을 고르면 그 대륙의 나라에서 태어난다 */
+const CT={KR:'asia',JP:'asia',IN:'asia',CN:'asia',DE:'eu',GB:'eu',FR:'eu',US:'na',MX:'na',BR:'sa',AR:'sa',NG:'af',ZA:'af',EG:'af',AU:'oc'};
+const CTN={any:'랜덤 (전 세계)',asia:'아시아',eu:'유럽',na:'북아메리카',sa:'남아메리카',af:'아프리카',oc:'오세아니아'};
 const CATS={pro:'전문직',tech:'기술',fin:'사무·금융',biz:'사업·창작',svc:'현장·서비스'};
 const JOBS={
   doctor:{n:'의사',cat:'pro',lo:2,hi:6.6,stat:'int',uni:1,minInt:8,curve:5,train:4},
@@ -275,6 +287,23 @@ const EVENTS=[
   {y:2020,c:'*',dur:2,title:'코로나19',news:'전 세계가 팬데믹에 빠져 봉쇄와 거리두기가 이어진다.',all:-.05,cat:{svc:-.15,tech:.05},job:{doctor:.08,creator:.10}},
   {y:2022,c:'*',dur:2,title:'고물가·고금리',news:'물가가 치솟고 각국 중앙은행이 금리를 급격히 올린다.',all:-.03,cat:{fin:-.04}},
   {y:2023,c:'*',dur:3,title:'생성형 AI 붐',news:'생성형 AI가 빠르게 확산되며 관련 직군의 수요가 급증한다.',cat:{tech:.04},job:{dataai:.20}},
+  // 새 나라의 시대 사건 (임시 데이터, 사실 검수 필요)
+  {y:1992,c:'CN',dur:3,title:'남순강화 (개혁개방 가속)',news:'개혁개방이 속도를 내며 중국 경제가 고도성장기에 들어선다.',all:.06},
+  {y:2001,c:'CN',dur:5,title:'중국 WTO 가입',news:'중국이 세계무역기구에 가입해 수출과 제조업이 폭발적으로 성장한다.',all:.05},
+  {y:1992,c:'GB',dur:1,title:'검은 수요일',news:'영국이 유럽 환율 체제에서 이탈하며 파운드가 급락한다.',all:-.02,cat:{fin:-.05}},
+  {y:2016,c:'GB',dur:3,title:'브렉시트 투표',news:'영국이 국민투표로 EU 탈퇴를 결정해 불확실성이 커진다.',all:-.015},
+  {y:2018,c:'FR',dur:1,title:'노란 조끼 시위',news:'유류세 인상에 반대하는 대규모 시위가 이어진다.',all:-.01},
+  {y:1994,c:'MX',dur:2,title:'멕시코 페소 위기',news:'멕시코 페소가 폭락하며 경제가 심각한 침체에 빠진다.',all:-.12,cat:{fin:-.08}},
+  {y:1994,c:'MX',dur:3,title:'NAFTA 발효',news:'북미자유무역협정이 발효되어 미국과의 교역이 늘어난다.',all:.03},
+  {y:2001,c:'AR',dur:3,title:'아르헨티나 경제 위기',news:'디폴트와 예금 인출 제한으로 경제가 무너지고 대규모 시위가 벌어진다.',all:-.15,cat:{fin:-.1}},
+  {y:2004,c:'NG',dur:4,title:'나이지리아 석유 호황',news:'국제 유가 상승으로 원유 수출 수입이 크게 늘어난다.',all:.05},
+  {y:2016,c:'NG',dur:2,title:'나이지리아 경기침체',news:'유가 하락과 통화 불안으로 경기침체가 찾아온다.',all:-.07},
+  {y:1994,c:'ZA',dur:3,title:'아파르트헤이트 종식',news:'아파르트헤이트가 끝나고 첫 민주 선거가 치러지며 국제 제재가 풀린다.',all:.03},
+  {y:2011,c:'EG',dur:3,title:'이집트 혁명 (아랍의 봄)',news:'대규모 시위로 정권이 무너지고 정치·경제 혼란이 이어진다.',all:-.07},
+  {y:2003,c:'AU',dur:8,title:'호주 자원 호황',news:'중국의 수요 증가로 광물 수출 호황이 이어진다.',all:.04},
+  {y:2000,c:'AU',dur:1,title:'시드니 올림픽',news:'시드니에서 올림픽이 열려 도시가 축제 분위기에 휩싸인다.',all:.01,job:{athlete:.08},sport:1},
+  {y:2010,c:'ZA',dur:1,title:'남아공 월드컵',news:'아프리카 대륙에서 처음으로 월드컵이 열린다.',all:.01,job:{athlete:.08},sport:1},
+  {y:2012,c:'GB',dur:1,title:'런던 올림픽',news:'런던에서 올림픽이 열려 도시가 활기를 띤다.',all:.01,job:{athlete:.08},sport:1},
   // 스포츠 대회 (sport:1 이면 구경 선택지가 나온다)
   {y:1984,c:'US',dur:1,title:'LA 올림픽',news:'로스앤젤레스 올림픽이 열려 흑자 대회로 기록된다.',all:.01,job:{athlete:.10},sport:1},
   {y:1994,c:'US',dur:1,title:'미국 월드컵',news:'미국에서 월드컵이 열려 축구 열기가 높아진다.',all:.005,job:{athlete:.08},sport:1},
@@ -351,6 +380,15 @@ const FX={
   DE:[[1980,708],[1985,579],[1990,865],[1995,1058],[2000,1200],[2005,1280],[2010,1530],[2015,1255],[2020,1345],[2025,1550]],
   IN:[[1980,83],[1985,70],[1990,41],[2000,25],[2010,25],[2015,17.7],[2020,16],[2025,16.7]],
   BR:[[1980,659],[1994,800],[1998,1200],[2000,617],[2002,403],[2005,421],[2010,657],[2015,340],[2020,229],[2025,250]],
+  CN:[[1980,440],[1985,300],[1990,150],[1995,95],[2000,137],[2005,125],[2010,170],[2015,180],[2020,171],[2025,195]],
+  GB:[[1980,1500],[1985,1100],[1990,1280],[1995,1220],[2000,1800],[2005,1860],[2010,1790],[2015,1730],[2020,1520],[2025,1880]],
+  FR:[[1980,708],[1985,579],[1990,865],[1995,1058],[2000,1200],[2005,1280],[2010,1530],[2015,1255],[2020,1345],[2025,1550]],
+  MX:[[1980,150],[1985,200],[1990,250],[1995,115],[2000,120],[2005,100],[2010,90],[2015,75],[2020,60],[2025,70]],
+  AR:[[1980,659],[1990,716],[2000,1131],[2002,300],[2010,290],[2015,125],[2020,17],[2025,1.2]],
+  NG:[[1980,1000],[1990,90],[2000,10],[2010,7.6],[2015,5.6],[2020,3],[2025,0.9]],
+  ZA:[[1980,800],[1990,280],[2000,170],[2010,155],[2020,70],[2025,78]],
+  EG:[[1980,950],[1990,300],[2000,330],[2010,200],[2020,75],[2025,28]],
+  AU:[[1980,730],[1990,560],[2000,650],[2010,1050],[2020,820],[2025,930]],
 };
 function fxRate(c,y){
   const a=FX[c];if(y<=a[0][0])return a[0][1];
@@ -385,7 +423,7 @@ const PJOBS={'하위 계층':['일용직 노동자','식당 종업원','청소·
   '중상 계층':['중견기업 관리자','교사·공무원','간호사·기술자','중소기업 사장','은행원'],
   '상위 계층':['대기업 임원','의사','변호사','대형 사업가','대학교수']};
 const FAM0={'하위 계층':[.2,1],'중간 계층':[1.5,3],'중상 계층':[4,7],'상위 계층':[9,15]};
-const SIBM={KR:.8,US:1.4,JP:.8,DE:1,IN:2,BR:1.6};
+const SIBM={KR:.8,US:1.4,JP:.8,DE:1,IN:2,BR:1.6,CN:.5,GB:1,FR:1.1,MX:2,AR:1.6,NG:3.5,ZA:1.8,EG:2.4,AU:1.2};
 const ORD=['첫째','둘째','셋째','넷째','다섯째','여섯째'];
 function relName(sb){ // 나(성별) 기준 호칭
   if(sb.gap>0)return sb.g==='M'?(L.gender==='F'?'오빠':'형'):(L.gender==='F'?'언니':'누나');
@@ -395,7 +433,9 @@ function relName(sb){ // 나(성별) 기준 호칭
 const funds=()=>L.age<19&&typeof L.fam==='number'?L.fam*median(L.country,L.year):L.savings;
 function pay(c){if(L.age<19&&typeof L.fam==='number')L.fam-=c/median(L.country,L.year);else L.savings-=c}
 function newLife(){
-  const cs=Object.keys(COUNTRIES).filter(k=>k!==meta.lastC);
+  const ctSel=(typeof store!=='undefined'&&store.get('jigu_ct'))||'any',inCt=k=>ctSel==='any'||CT[k]===ctSel;
+  let cs=Object.keys(COUNTRIES).filter(k=>k!==meta.lastC&&inCt(k));
+  if(!cs.length)cs=Object.keys(COUNTRIES).filter(inCt);
   const c=pick(cs);
   let r=Math.random(),tier=TIERS[TIERS.length-1];
   for(const x of TIERS){if(r<x.w){tier=x;break}r-=x.w}
@@ -663,6 +703,7 @@ function hazard(){
 function advance(){
   if(!L||L.ended||L.pending)return;
   L.age++;L.year++;
+  if(typeof Cloud!=='undefined'&&Cloud.updatePresence)Cloud.updatePresence();
   yearHeader();
   const stg=STAGES.find(x=>x.from===L.age);
   if(stg&&L.age>0)log(T('✨ {e} {s} 시기가 시작되었다.',{e:stg.e,s:T(stg.n)}),'good');
@@ -805,6 +846,24 @@ function sportsFan(next){
   const title=L.sportNow;L.sportNow=null;
   if(!title)return next();
   const med=median(L.country,L.year),cost=.06*med,S=L.stats;
+  // 프로 운동선수는 국가대표 발탁 → 출전 (실력과 건강이 높을수록 발탁·메달 확률이 오른다)
+  if(L.job==='athlete'&&L.age>=17&&L.age<=38&&!L.retired){
+    const pSel=clamp(.12+.06*(L.level||0)+.05*(S.hp-6),.05,.8);
+    if(Math.random()<pSel){
+      const medal=m=>clamp(m+.04*(L.level||0)+.03*(S.hp-6),.03,.5);
+      const play=(pm,hp,txt)=>{
+        S.hp=clamp(S.hp+hp,0,10);
+        if(Math.random()<medal(pm)){L.income*=1.6;S.con=clamp(S.con+.5,0,10);S.wealth=clamp(S.wealth+.5,0,10);log(T('🏅 {t}에서 메달을 땄다! 스폰서 계약이 쏟아진다.',{t:T(title)}),'good')}
+        else{L.income*=1.1;log(T('🎽 {t}에 출전했지만 메달은 놓쳤다. 값진 경험이었다.',{t:T(title)}),'mut')}
+      };
+      log('🎖 국가대표로 발탁되었다!','good');
+      return ask({other:1,title:T('🎖 {t} 국가대표',{t:T(title)}),text:'국가대표로 발탁되었다! 어떻게 임할까?',opts:[
+        {label:'모든 것을 쏟아붓는다',desc:'메달 확률 높음 · 건강 -0.4',fn(){play(.14,-.4)}},
+        {label:'컨디션 관리에 집중한다',desc:'메달 확률 보통 · 건강 유지',fn(){play(.07,0)}}]},next);
+    }
+    log(T('📋 {t} 국가대표 선발에서 탈락했다. 관중석에서 지켜보았다.',{t:T(title)}),'mut');
+    return next();
+  }
   return ask({other:1,title:T('🏟 {t}',{t:T(title)}),text:T('{t}이(가) 열린 해다. 어떻게 즐길까?',{t:T(title)}),opts:[
     {label:'경기장에 직접 간다',desc:T('인맥 +0.3 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 갈 수 없다':'',fn(){
       L.savings-=cost;S.con=clamp(S.con+.3,0,10);log(T('🏟 {t}: 경기장에서 직접 열기를 느꼈다.',{t:T(title)}),'good')}},
@@ -832,7 +891,7 @@ function invest(next){
     {label:'예·적금에 넣는다',desc:'원금 보장 · 이자 약 3%',fn(){const g=.03*Math.max(0,L.savings);L.savings+=g;log(T('🏦 예·적금으로 안전하게 이자 {a}를 받았다.',{a:fmt(L.country,g)}),'mut')}},
     {label:'투자하지 않는다',desc:'저축을 그대로 둔다',fn(){log('투자는 하지 않기로 했다.','mut')}}]},next);
 }
-const LOTS={KR:['로또 6/45','연금복권 720+'],US:['파워볼','분할 지급 복권'],JP:['로또7','분할 지급 복권'],DE:['로또 6aus49','분할 지급 복권'],IN:['주 복권','분할 지급 복권'],BR:['메가세나','분할 지급 복권']};
+const LOTS={KR:['로또 6/45','연금복권 720+'],US:['파워볼','분할 지급 복권'],JP:['로또7','분할 지급 복권'],DE:['로또 6aus49','분할 지급 복권'],IN:['주 복권','분할 지급 복권'],BR:['메가세나','분할 지급 복권'],CN:['복지 복권','분할 지급 복권'],GB:['내셔널 로또','분할 지급 복권'],FR:['유로밀리옹','분할 지급 복권'],MX:['멜레테','분할 지급 복권'],AR:['퀴니 6','분할 지급 복권'],NG:['국영 로또','분할 지급 복권'],ZA:['남아공 파워볼','분할 지급 복권'],EG:['국영 복권','분할 지급 복권'],AU:['호주 파워볼','분할 지급 복권']};
 function lottery(next){
   if(L.age<19||L.age>=80||Math.random()>=.1)return next();
   const med=median(L.country,L.year),isAnn=Math.random()<.35,name=LOTS[L.country][isAnn?1:0];
@@ -1026,6 +1085,9 @@ function render(){
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='home')renderHome()}
 const statCost=lv=>40+35*lv;
 function renderHome(){
+  { const cur=store.get('jigu_ct')||'any';
+    $('#ctSel').innerHTML=Object.entries(CTN).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>🌍 ${T(v)}</option>`).join('');
+    $('#ctSel').title=T('태어날 대륙'); }
   $('#btnContinue').style.display=store.get(LKEY)?'':'none';
   $('#hPts').textContent=meta.points;
   $('#hLives').textContent=`${meta.lives} / ${meta.wins}`;
@@ -1090,7 +1152,7 @@ function startLife(){
   birthIntro();
 }
 /* 출생 연출: 우주 → 지구본이 돌다가 빨려 들어가 → 나라·가정 공개(부모 형편에 따른 효과) */
-const GLOBE={KR:'🌏',JP:'🌏',IN:'🌏',US:'🌎',BR:'🌎',DE:'🌍'};
+const GLOBE={KR:'🌏',JP:'🌏',IN:'🌏',CN:'🌏',AU:'🌏',US:'🌎',BR:'🌎',MX:'🌎',AR:'🌎',DE:'🌍',GB:'🌍',FR:'🌍',NG:'🌍',ZA:'🌍',EG:'🌍'};
 let fxTimers=[];
 function fxClear(){fxTimers.forEach(x=>{clearTimeout(x);clearInterval(x)});fxTimers=[]}
 function fxClose(){fxClear();const f=$('#birthFx');f.style.display='none';f.innerHTML='';f.className='bfx'}
@@ -1138,6 +1200,7 @@ function showHowto(){
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}if(!SIM)autoLabel()}
 function autoLabel(){$('#btnAuto').textContent=autoTimer?T('⏸ 멈춤'):T('자동 진행')}
+$('#ctSel').onchange=e=>store.set('jigu_ct',e.target.value);
 $('#btnStart').onclick=()=>{
   if(store.get(LKEY)&&!confirm(T('진행 중인 인생이 있습니다. 새로 시작하면 사라집니다. 계속할까요?')))return;
   startLife();
@@ -1177,6 +1240,29 @@ $('#langSel').onchange=e=>{
 try{applyI18n()}catch(e){}
 $('#btnReborn').onclick=()=>show('home');
 $('#btnHelp').onclick=showHowto;
+/* 실시간 접속자: Supabase Realtime presence (로그인 없이도 동작, 나라·직업·연령대만 공유) */
+let lobbyList=[],lobbyKey='',cheerAt=0;
+const lobbyInfo=()=>({c:L?L.country:null,j:L&&L.job?L.job:null,s:L?Math.floor(L.age/10):null});
+function renderOnline(){
+  const el=$('#online');if(!el)return;
+  const n=lobbyList.length;
+  if(!n){el.textContent='';$('#btnCheer').style.display='none';return}
+  const same=L&&L.job?lobbyList.filter(x=>x&&x.j===L.job).length-1:0;
+  el.textContent=T('🟢 접속 중 {n}명',{n})+(same>0?T(' · 같은 직업 {m}명',{m:same}):'');
+  const b=$('#btnCheer');b.style.display=same>0?'':'none';b.textContent=T('👋 같은 직업 응원');
+}
+$('#btnCheer').onclick=()=>{
+  if(Date.now()-cheerAt<20000||!L||!L.job||typeof Cloud==='undefined'||!Cloud.sendCheer)return;
+  cheerAt=Date.now();Cloud.sendCheer({j:L.job});log('👋 같은 직업의 다른 플레이어들에게 응원을 보냈다.','mut');
+};
+function startLobby(){
+  if(typeof Cloud==='undefined'||!Cloud.joinLobby)return;
+  Cloud.joinLobby(lobbyInfo,(list,key)=>{lobbyList=list;lobbyKey=key;renderOnline()},pl=>{
+    // 다른 플레이어의 응원: 구조가 맞고 내 직업과 같을 때만, 해마다 한 번 아주 작은 효과
+    if(!L||!pl||typeof pl.j!=='string'||pl.j!==L.job||L.cheerY===L.year)return;
+    L.cheerY=L.year;L.stats.con=clamp(L.stats.con+.05,0,10);log('👋 같은 직업의 다른 플레이어가 응원을 보냈다. (인맥 +0.05)','good');render();
+  });
+}
 $('#logToggle').onclick=()=>{const l=$('#log');l.classList.toggle('all');$('#logToggle').textContent=T(l.classList.contains('all')?'기록 접기':'전체 기록 보기');l.scrollTop=1e9};
 $('#log').addEventListener('click',e=>{
   const n=e.target.closest('.yr,.ln');if(!n)return;
@@ -1220,7 +1306,7 @@ async function syncCloud(){
 if(typeof Cloud!=='undefined'){
   Cloud.onChange=renderCloud;
   Cloud.onAuth=u=>{renderCloud();if(u)syncCloud()};
-  Cloud.init().then(u=>{renderCloud();if(u)syncCloud()});
+  Cloud.init().then(u=>{renderCloud();if(u)syncCloud();startLobby()});
 }
 renderCloud();
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
