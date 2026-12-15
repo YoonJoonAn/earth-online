@@ -481,6 +481,9 @@ const TRAITS={
   crisis:{n:'위기 극복',d:'경제 위기로 인한 소득 감소 절반',ach:'경제 위기를 누적 3회 겪기'},
   late:{n:'늦깎이 대성',d:'40세 이후 소득 +15%',ach:'40세 이후에 목표 달성'},
   early:{n:'조기 정착',d:'취업 후 5년간 소득 +15%',ach:'30세 이전에 목표 달성'},
+  craft:{n:'장인 정신',d:'기술직·제조·운전·요식 소득 +12%',cost:200},
+  resident:{n:'전문가 수련',d:'전문직(의·법·교수·회계) 수련 기간 1년 단축',cost:200},
+  nomad:{n:'이방인의 적응',d:'이민해도 경력 손실 없음',cost:150},
 };
 const STATK={int:'지능',hp:'건강',con:'인맥',luck:'운',wealth:'재력'};
 
@@ -552,7 +555,10 @@ function fmt(c,v,y){
 let L=null,autoTimer=null;
 const hasT=id=>L.traits.includes(id);
 const LE=()=>L.stats.luck*(hasT('lucky')?1.15:1);
-const target=()=>sig(median(L.country,L.year)*L.N);
+/* 직업별 목표 배율: 환생이 거듭되면 기본 목표(L.N)가 직업 소득 상한(hi)을 넘어 현장 직업은 영영 달성할 수 없었다.
+   그래서 목표는 '기본 배율(4.0) 또는 그 직업 상한의 80%' 중 큰 값을 넘지 않게 한다(직업을 고르기 전에는 기본 목표) */
+const effN=()=>{const j=L.job&&JOBS[L.job];return j?Math.min(L.N,Math.max(j.hi*.8,TARGET_BASE)):L.N};
+const target=()=>sig(median(L.country,L.year)*effN());
 
 /* 태어날 때의 가정: 부모 직업·집안 재산(중위소득 배수)·형제자매. 수치는 임시값 */
 const PJOBS={'하위 계층':['일용직 노동자','식당 종업원','청소·경비 노동자','영세 농부','공장 비정규직'],
@@ -849,7 +855,7 @@ function calcIncome(){
   const skill=clamp(.3*stat/10+.15*S.con/10+.4*Math.min(L.exp,25)/25+.05*L.level+.1*Math.max(L.prestige,0),0,1);
   let m=j.lo+(j.hi-j.lo)*Math.pow(skill,j.curve||1);
   m*=.55+.45*Math.min(L.exp,10)/10;
-  if(j.train&&L.exp<j.train)m*=.5; // 수련·인턴 기간
+  if(j.train&&L.exp<j.train-(hasT('resident')?1:0))m*=.5; // 수련·인턴 기간
   let mac=1;
   for(const e of activeEvents()){
     let eff=(e.all||0)+((e.cat&&e.cat[j.cat])||0)+((e.job&&e.job[L.job])||0);
@@ -864,6 +870,7 @@ function calcIncome(){
   if(hasT('investor')&&(L.job==='trader'||L.job==='founder'))tr*=1.15;
   if(hasT('late')&&L.age>=40)tr*=1.15;
   if(hasT('early')&&L.age-L.jobStart<5)tr*=1.15;
+  if(hasT('craft')&&j.cat==='svc')tr*=1.12;
   return med*m*mac*noise*tr;
 }
 function hazard(){
@@ -943,7 +950,7 @@ function stage2(){
       if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
     }
   }
-  familyEvent(()=>lifeEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3))))));
+  familyEvent(()=>lifeEvent(()=>migrateEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))))));
 }
 /* 복권·연금복권: 성인(19~79세)이 되면 해마다 약 10% 확률로 살 기회가 온다.
    당첨금은 저축에만 더해지고 '목표 소득'에는 포함되지 않는다. 확률·금액은 임시값이며 운이 높으면 당첨 확률이 최대 +50% */
@@ -1019,6 +1026,26 @@ function familyEvent(next){
     {label:'이번에는 여유가 없다',desc:'비용 없음',fn(){log('이번에는 마음만 전했다.','mut')}}]},next);
 }
 /* 일상 이벤트: 해마다 약 12% 확률로 선택이 필요한 일이 생긴다. 저축·스탯만 바꾼다(목표 소득은 건드리지 않음). 수치는 임시값 */
+/* 이민 분기: 다른 나라로 옮기면 그 나라의 중위소득·기대수명·사건이 적용된다. 자산은 그 해 환율로 환산하고, 경력은 절반이 된다 */
+function migrateEvent(next){
+  const a=L.age;
+  if(SIM||a<22||a>45||L.migrated||!L.job||L.retired||Math.random()>=.025)return next();
+  const dests=Object.keys(COUNTRIES).filter(c=>c!==L.country);
+  const to=pick(dests),med=median(L.country,L.year),cost=.5*med,co=COUNTRIES[to];
+  const move=()=>{
+    const r=fxRate(L.country,L.year)/fxRate(to,L.year),from=L.country,S=L.stats;
+    L.savings=L.savings*r-cost*r;L.stock=(L.stock||0)*r;L.income*=r;L.incs=(L.incs||[]).map(v=>v*r);
+    (L.loans||[]).forEach(x=>x.amt*=r);
+    L.country=to;L.migrated=true;L.migFrom=from;
+    if(!hasT('nomad')){L.exp=Math.floor(L.exp*.5);L.level=0}
+    S.con=clamp(S.con-.3,0,10);S.luck=clamp(S.luck+.3,0,10);
+    meta.seen.c=meta.seen.c||{};meta.seen.c[to]=1;
+    log(T('✈ {f} {a} → {t} {b}(으)로 이민했다. 자산은 그 해 환율로 환산되었다. <b>−{c}</b>',{f:COUNTRIES[from].flag,a:T(COUNTRIES[from].name),t:co.flag,b:T(co.name),c:fmt(to,cost*r)}),'good');
+  };
+  return ask({other:1,title:'✈ 이민 제안',text:T('{f} {n}에서 일할 기회가 생겼다. 이민하면 그 나라의 물가·소득·사건을 따르게 된다.',{f:co.flag,n:T(co.name)}),opts:[
+    {label:'이민한다',desc:T('비용 {c} · 경력 절반 · 인맥 -0.3 · 운 +0.3',{c:fmt(L.country,cost)}),dis:L.savings-cost<-4*med?'빚을 더 질 수 없다':'',fn:move},
+    {label:'지금 일을 계속한다',desc:'안정적으로 경력을 쌓는다',fn(){log('이민 제안을 정중히 거절했다.','mut')}}]},next);
+}
 function lifeEvent(next){
   const a=L.age;
   if(a<19||a>75||Math.random()>=.12)return next();
@@ -1239,7 +1266,7 @@ function endLife(reason){
   L.ended=true;stopAuto();
   const win=reason==='win';
   const tier=L.tier,tgt=target();
-  const full=Math.round(100*tier.mult*L.N/TARGET_BASE);
+  const full=Math.round(100*tier.mult*effN()/TARGET_BASE);
   const pts=win?full:Math.round(full*.5*Math.min(1,L.peak));
   meta.points+=pts;meta.lives++;if(win)meta.wins++;meta.lastC=L.country;
   const newT=[];
@@ -1357,6 +1384,10 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 const statCost=lv=>40+35*lv;
 /* 패치내역: 플레이어에게 중요한 변경만 요약한다(내부 작업·운영 도구는 넣지 않는다). 새 패치는 맨 앞에 추가 */
 const PATCHES=[
+  {d:'2026-12-15',t:'이민과 후반 밸런스',items:[
+    '✈ 이민 분기 사건: 다른 나라로 옮기면 그 나라의 소득·사건이 적용돼요',
+    '⚖ 환생이 많아져도 현장 직업(기술·제조·운전 등)이 목표에 닿을 수 있게 조정했어요',
+    '🧬 새 특성: 장인 정신, 전문가 수련, 이방인의 적응']},
   {d:'2026-12-15',t:'선택이 더 쉬워졌어요',items:[
     '🃏 선택지가 아이콘 카드로 바뀌었어요',
     '📌 모바일: 선택 직전에 내 상태 요약 카드가 나와요',
