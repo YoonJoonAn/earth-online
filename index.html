@@ -42,7 +42,7 @@ small.fx{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 #log .old.open,#log.all .old{display:block}
 #log .yr{cursor:pointer}
 #log .yr .cnt{color:var(--mut);font-weight:400;margin-left:6px}
-.lt{position:fixed;left:0;top:0;z-index:55;font-size:46px;line-height:1;background:none;border:0;padding:10px;cursor:pointer;filter:drop-shadow(0 0 10px #ffd34d);animation:fly 6s linear forwards}
+.lt{position:fixed;left:0;top:0;z-index:55;font-size:46px;line-height:1;background:none;border:0;padding:10px;cursor:pointer;filter:drop-shadow(0 0 10px #ffd34d);animation:fly 15s ease-in-out forwards}
 @keyframes fly{0%{transform:translate(var(--x0),var(--y0)) rotate(0)}25%{transform:translate(var(--x1),var(--y1)) rotate(20deg)}50%{transform:translate(var(--x2),var(--y2)) rotate(-20deg)}75%{transform:translate(var(--x3),var(--y3)) rotate(20deg)}100%{transform:translate(var(--x4),var(--y4)) rotate(0)}}
 .lt:hover{transform:scale(1.2)}
 .other{display:flex;gap:6px;margin-top:8px}
@@ -160,6 +160,13 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .modal li{margin:8px 0;line-height:1.55;font-size:14px}
 .modal ul{padding-left:18px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){.bfx *,.bfx{animation:none!important;transition:none!important}}
+#evFlash{position:fixed;inset:0;z-index:58;pointer-events:none;opacity:0}
+#evFlash.on{animation:evflash .9s ease-out}
+@keyframes evflash{0%{opacity:0;background:rgba(255,226,140,0)}18%{opacity:1;background:rgba(255,226,140,.35)}100%{opacity:0;background:rgba(255,226,140,0)}}
+#evToast{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:59;background:#fff;color:var(--acc);border-radius:999px;padding:8px 18px;font-weight:700;box-shadow:0 4px 16px rgba(13,92,140,.3);opacity:0;pointer-events:none;white-space:nowrap}
+#evToast.on{animation:evtoast 1.8s ease-out}
+@keyframes evtoast{0%{opacity:0;transform:translate(-50%,-10px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
+@media(prefers-reduced-motion:reduce){#evFlash{display:none}#evToast.on{animation:none;opacity:1}}
 #langSel{padding:6px 12px;font:inherit}
 @media(max-width:600px){
   header{flex-wrap:wrap;padding:10px 12px}
@@ -581,12 +588,22 @@ function continueLife(){
 }
 
 /* ========== 선택 UI ========== */
+/* 이벤트가 생기면 화면이 한 번 부드럽게 깜빡이고 알림이 뜬다(빠른 점멸 없음, '움직임 줄이기' 설정이면 알림만) */
+function eventFx(){
+  if(SIM||typeof setTimeout==='undefined'||!document.body||!document.body.appendChild)return;
+  const now=Date.now();if(now-(eventFx.t||0)<900)return;eventFx.t=now;
+  let f=document.getElementById('evFlash'),t=document.getElementById('evToast');
+  if(!f){f=document.createElement('div');f.id='evFlash';t=document.createElement('div');t.id='evToast';t.setAttribute('role','status');document.body.appendChild(f);document.body.appendChild(t)}
+  t.textContent=T('⚡ 이벤트가 발생했습니다!');
+  [f,t].forEach(x=>{x.classList.remove('on');void x.offsetWidth;x.classList.add('on')});
+  setTimeout(()=>[f,t].forEach(x=>x.classList.remove('on')),1900);
+}
 function ask(ch,cont){
   if(SIM){
     const ok=ch.opts.filter(o=>!o.dis);const o=(window.__policy&&window.__policy(ch,ok))||pick(ok);
     const nx=o.fn();if(nx)return ask(nx,cont);return cont();
   }
-  L.pending=true;
+  L.pending=true;eventFx();
   const box=$('#choice');
   box.style.display='block';
   box.innerHTML=`<h3>${T(ch.title)}</h3><p>${T(ch.text)}</p><div class="opts"></div>`;
@@ -679,12 +696,16 @@ function majorChoice(){
 }
 function scheduled(){
   const a=L.age,S=L.stats;
-  if(a===7)return {title:'초등학교 입학',text:'어떤 아이로 자랄까?',opts:[
+  if(a===7)return {other:1,title:'초등학교 입학',text:'어떤 아이로 자랄까?',opts:[
+    {label:'책과 호기심',desc:'지능 성장 +10%',fn(){L.study=1.3;log('책 읽는 즐거움을 알게 되었다.','mut')}},
+    {label:'예술과 창작',desc:'운 +0.5 · 인맥 +0.5',fn(){S.luck=clamp(S.luck+.5,0,10);S.con=clamp(S.con+.5,0,10);log('그림과 음악에 빠져 지냈다.','mut')}},
     {label:'공부에 집중',desc:'지능 성장이 빨라진다',fn(){L.study=1.6;log('책상 앞에 앉는 시간이 늘었다.','mut')}},
     {label:'운동과 야외 놀이',desc:'건강 +1',fn(){S.hp=clamp(S.hp+1,0,10);log('매일 뛰어놀았다.','mut')}},
     {label:'친구들과 어울리기',desc:'인맥 +1',fn(){S.con=clamp(S.con+1,0,10);log('친구가 많은 아이가 되었다.','mut')}},
     {label:'다양한 경험과 취미',desc:'운 +1',fn(){S.luck=clamp(S.luck+1,0,10);log('이것저것 해보며 자랐다.','mut')}}]};
   if(a===16)return {title:'고등학교 진로',text:'어떤 길을 준비할까?',opts:[
+    {label:'예체능·창작 진로',desc:'운 +0.5 · 인맥 +0.3 · 대학 진학 가능',fn(){L.track='academic';S.luck=clamp(S.luck+.5,0,10);S.con=clamp(S.con+.3,0,10);log('재능을 살리는 길을 준비하기 시작했다.','mut')}},
+    {label:'해외 유학 준비',desc:T('지능 +0.5 · 인맥 +0.3 · 비용 {c}',{c:fmt(L.country,.4*median(L.country,L.year))}),dis:S.wealth<5?'집안 형편이 허락하지 않는다':'',fn(){L.track='academic';S.int=clamp(S.int+.5,0,10);S.con=clamp(S.con+.3,0,10);pay(.4*median(L.country,L.year));log('해외 유학을 준비하기로 했다.','mut')}},
     {label:'대학 진학 준비',desc:'지능 +0.3 · 대학 진학 가능',fn(){L.track='academic';S.int=clamp(S.int+.3,0,10);log('입시를 준비하기 시작했다.','mut')}},
     {label:'실업계·일찍 취업',desc:'건강 +0.5 · 18세에 취업',fn(){L.track='voc';L.edu='high';S.hp=clamp(S.hp+.5,0,10);log('일찍 사회에 나가기로 했다.','mut')}}]};
   if(a===18&&L.track==='academic'){
@@ -711,7 +732,7 @@ function familyChoice(){
   if(!L.married&&!L.single&&MARRY_AGES.includes(a)){
     const p=clamp(.45+.04*S.con+.02*S.wealth+(hasT('social')?.08:0),.2,.9);
     const cost=.5*med;
-    return {title:T('{a}세, 결혼을 생각할 나이',{a}),text:'가정을 이루는 것도 인생의 큰 선택이다. 결혼하면 마음이 안정되고 맞벌이로 살림이 나아지지만, 결혼 비용이 든다.',opts:[
+    return {other:1,title:T('{a}세, 결혼을 생각할 나이',{a}),text:'가정을 이루는 것도 인생의 큰 선택이다. 결혼하면 마음이 안정되고 맞벌이로 살림이 나아지지만, 결혼 비용이 든다.',opts:[
       {label:'결혼 상대를 찾아본다',desc:T('성사 확률 약 {p}% · 비용 {c}',{p:Math.round(p*100),c:fmt(L.country,cost)}),fn(){
         if(Math.random()<p){
           L.married=true;L.marryAge=a;L.savings-=cost;S.con=clamp(S.con+.3,0,10);
@@ -724,7 +745,7 @@ function familyChoice(){
   if(L.married&&!L.noKids&&kidsN()<3&&a>L.marryAge&&KID_AGES.includes(a)){
     const p=clamp(a<=35?.85:a<=38?.65:.4,.2,.9);
     const yc=.18*med;
-    return {title:T('{a}세, 자녀 계획',{a}),text:T('아이가 생기면 20세가 될 때까지 해마다 양육비(약 {c})가 들고, 몸과 마음이 고되다. 대신 노후에 자녀의 도움을 받는다.',{c:fmt(L.country,yc)})+(kidsN()?T(' (현재 자녀 {n}명)',{n:kidsN()}):''),opts:[
+    return {other:1,title:T('{a}세, 자녀 계획',{a}),text:T('아이가 생기면 20세가 될 때까지 해마다 양육비(약 {c})가 들고, 몸과 마음이 고되다. 대신 노후에 자녀의 도움을 받는다.',{c:fmt(L.country,yc)})+(kidsN()?T(' (현재 자녀 {n}명)',{n:kidsN()}):''),opts:[
       {label:'아이를 갖는다',desc:T('성공 확률 약 {p}% · 출산·초기 비용 {c}',{p:Math.round(p*100),c:fmt(L.country,.2*med)}),fn(){
         if(Math.random()<p){
           L.kidBirths=(L.kidBirths||[]).concat([a]);L.savings-=.2*med;S.hp=clamp(S.hp-.2,0,10);
@@ -783,6 +804,7 @@ function advance(){
     if(e.y===L.year&&evHit(e,L.country)){
       log(T('📰 <b>{t}</b> — {n}',{t:T(e.title),n:T(e.news)}),'news');
       if(e.sport&&L.age>=8)L.sportNow=e.title;
+      if(!e.sport)eventFx();
       meta.seen.e['m:'+e.title]=1;
       if((e.all||0)<=-.05&&L.age>=10)meta.crisis++;
     }
@@ -838,7 +860,7 @@ function stage2(){
       if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
     }
   }
-  familyEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))));
+  familyEvent(()=>lifeEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3))))));
 }
 /* 복권·연금복권: 성인(19~79세)이 되면 해마다 약 10% 확률로 살 기회가 온다.
    당첨금은 저축에만 더해지고 '목표 소득'에는 포함되지 않는다. 확률·금액은 임시값이며 운이 높으면 당첨 확률이 최대 +50% */
@@ -913,6 +935,49 @@ function familyEvent(next){
     {label:'용돈을 드린다',desc:T('인맥 +0.1 · 비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;L.stats.con=clamp(L.stats.con+.1,0,10);log(T('🎁 부모님께 용돈을 드렸다. ({c})',{c:A(m)}),'good')}},
     {label:'이번에는 여유가 없다',desc:'비용 없음',fn(){log('이번에는 마음만 전했다.','mut')}}]},next);
 }
+/* 일상 이벤트: 해마다 약 12% 확률로 선택이 필요한 일이 생긴다. 저축·스탯만 바꾼다(목표 소득은 건드리지 않음). 수치는 임시값 */
+function lifeEvent(next){
+  const a=L.age;
+  if(a<19||a>75||Math.random()>=.12)return next();
+  const S=L.stats,med=median(L.country,L.year),A=m=>fmt(L.country,m*med),M=m=>m*med;
+  const dis=m=>L.savings-M(m)<-4*med?'빚을 더 질 수 없다':'';
+  const pool=['pet','wedding'];
+  if(a>=22&&L.savings>.3*med)pool.push('friend');
+  if(a>=22)pool.push('trip');
+  if(L.job&&!L.retired&&a<=55)pool.push('course');
+  if(L.job&&!L.retired&&a>=22&&a<=50)pool.push('side');
+  if(a>=35)pool.push('checkup');
+  const ev=pick(pool),O=(title,text,opts)=>ask({other:1,title,text,opts},next);
+  if(ev==='friend')return O('💬 친구의 투자 권유','친구가 "확실한 투자처"라며 돈을 맡겨 보라고 한다.',[
+    {label:'투자한다',desc:T('비용 {c} · 대박일지 사기일지 모른다',{c:A(.2)}),dis:dis(.2),fn(){
+      const r=Math.random(),m=M(.2);
+      if(r<.3){L.savings+=m*1.5;log(T('💰 친구의 투자가 성공했다! <b>+{a}</b>',{a:fmt(L.country,m*1.5)}),'good')}
+      else if(r<.6){L.savings-=m;log(T('😵 사기였다. 투자금을 모두 잃었다. <b>−{a}</b>',{a:fmt(L.country,m)}),'bad')}
+      else log('그럭저럭 본전이었다.','mut')}},
+    {label:'정중히 거절한다',desc:'돈을 지킨다',fn(){log('투자 권유를 거절했다.','mut')}},
+    {label:'먼저 알아본다',desc:'인맥 +0.1 · 위험을 피할 수 있다',fn(){S.con=clamp(S.con+.1,0,10);log('알아보니 수상한 이야기였다. 투자하지 않기로 했다.','mut')}}]);
+  if(ev==='trip')return O('✈ 여행을 떠날까?','오랜만에 쉴 시간이 생겼다.',[
+    {label:'먼 나라로 떠난다',desc:T('건강 +0.3 · 운 +0.3 · 비용 {c}',{c:A(.15)}),dis:dis(.15),fn(){L.savings-=M(.15);S.hp=clamp(S.hp+.3,0,10);S.luck=clamp(S.luck+.3,0,10);log(T('✈ 낯선 곳에서 잊지 못할 여행을 했다. <b>−{a}</b>',{a:A(.15)}),'good')}},
+    {label:'가까운 곳으로 다녀온다',desc:T('건강 +0.1 · 비용 {c}',{c:A(.04)}),dis:dis(.04),fn(){L.savings-=M(.04);S.hp=clamp(S.hp+.1,0,10);log(T('🚗 가까운 곳에서 쉬다 왔다. <b>−{a}</b>',{a:A(.04)}),'mut')}},
+    {label:'집에서 쉰다',desc:'비용 없음',fn(){log('집에서 푹 쉬었다.','mut')}}]);
+  if(ev==='pet')return O('🐶 반려동물','길에서 만난 작은 생명이 따라온다. 키워 볼까?',[
+    {label:'가족으로 맞이한다',desc:T('건강 +0.2 · 비용 {c}',{c:A(.05)}),dis:dis(.05),fn(){L.savings-=M(.05);S.hp=clamp(S.hp+.2,0,10);log(T('🐶 반려동물과 함께하게 되었다. 집이 한결 따뜻하다. <b>−{a}</b>',{a:A(.05)}),'good')}},
+    {label:'마음만 두고 지나간다',desc:'비용 없음',fn(){log('아쉽지만 지나쳤다.','mut')}}]);
+  if(ev==='wedding')return O('💌 지인의 경조사','가까운 사람의 경사에 초대받았다.',[
+    {label:'직접 참석한다',desc:T('인맥 +0.15 · 비용 {c}',{c:A(.03)}),dis:dis(.03),fn(){L.savings-=M(.03);S.con=clamp(S.con+.15,0,10);log(T('🎉 직접 참석해 축하했다. <b>−{a}</b>',{a:A(.03)}),'good')}},
+    {label:'축의금만 보낸다',desc:T('인맥 +0.05 · 비용 {c}',{c:A(.015)}),fn(){L.savings-=M(.015);S.con=clamp(S.con+.05,0,10);log(T('💌 마음을 담아 축의금을 보냈다. <b>−{a}</b>',{a:A(.015)}),'mut')}},
+    {label:'가지 못한다',desc:'인맥 -0.1',fn(){S.con=clamp(S.con-.1,0,10);log('사정이 있어 가지 못했다.','mut')}}]);
+  if(ev==='course')return O('📚 학원·자격증','직장에서 배울 거리가 보인다. 공부해 볼까?',[
+    {label:'학원에 등록한다',desc:T('지능 +0.3 · 비용 {c}',{c:A(.1)}),dis:dis(.1),fn(){L.savings-=M(.1);S.int=clamp(S.int+.3,0,10);log(T('📚 학원에 다니며 실력을 키웠다. <b>−{a}</b>',{a:A(.1)}),'good')}},
+    {label:'혼자 독학한다',desc:'지능 +0.1 · 건강 -0.1',fn(){S.int=clamp(S.int+.1,0,10);S.hp=clamp(S.hp-.1,0,10);log('밤마다 혼자 공부했다.','mut')}},
+    {label:'이번에는 쉰다',desc:'비용 없음',fn(){log('공부는 다음으로 미뤘다.','mut')}}]);
+  if(ev==='side')return O('🧰 부업 제안','주변에서 부업을 해 보라고 한다.',[
+    {label:'부업을 한다',desc:'저축이 늘지만 몸이 고되다 · 건강 -0.2',fn(){const g=M(rnd(.05,.3));L.savings+=g;S.hp=clamp(S.hp-.2,0,10);log(T('🧰 부업으로 용돈을 벌었다. <b>+{a}</b>',{a:fmt(L.country,g)}),'good')}},
+    {label:'본업에 집중한다',desc:'몸과 마음을 아낀다',fn(){log('본업에만 집중하기로 했다.','mut')}}]);
+  return O('🩺 건강검진','건강검진 시기가 돌아왔다.',[
+    {label:'검진을 받는다',desc:T('건강 +0.2 · 비용 {c}',{c:A(.03)}),dis:dis(.03),fn(){L.savings-=M(.03);S.hp=clamp(S.hp+.2,0,10);log(T('🩺 검진으로 몸 상태를 점검했다. <b>−{a}</b>',{a:A(.03)}),'good')}},
+    {label:'바빠서 미룬다',desc:'비용 없음',fn(){log('검진은 다음으로 미뤘다.','mut')}}]);
+}
 /* 올림픽·월드컵 같은 스포츠 대회가 열린 해: 직접 가거나, 함께 응원하거나, 관심 없이 지나간다 */
 function sportsFan(next){
   const title=L.sportNow;L.sportNow=null;
@@ -970,7 +1035,7 @@ function lottery(next){
   const cost=(isAnn?.02:.03)*med;
   if(!SIM&&typeof setTimeout!=='undefined'&&typeof document.body!=='undefined'&&document.body.appendChild){
     // 화면에 복권이 날아다닌다: 눌러서 사거나, 그냥 지나친다
-    L.pending=true;
+    L.pending=true;eventFx();
     const box=$('#choice'),broke=L.savings<-4*med;
     box.style.display='block';
     box.innerHTML=`<h3>${T('🎟 복권 판매점!')}</h3><p>${T('{n} 판매점 앞을 지나간다. 날아다니는 복권을 눌러 한 장 사 보자. (한 장에 {c})',{n:T(name),c:fmt(L.country,cost)})}${broke?'<br>'+T('빚이 너무 많아 살 수 없다'):''}</p><div class="opts"><button class="opt" id="ltSkip"><b>${T('그냥 지나친다')}</b></button></div>`;
@@ -984,7 +1049,7 @@ function lottery(next){
       if(buy)buyTicket(isAnn,name,cost,med);else log('복권 가게를 그냥 지나쳤다.','mut');
       render();next();
     };
-    const tm=setTimeout(()=>done(false),6000);
+    const tm=setTimeout(()=>done(false),15000);
     ic.onclick=()=>done(!broke);
     $('#ltSkip').onclick=()=>done(false);
     render();return;
