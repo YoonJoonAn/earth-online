@@ -117,6 +117,14 @@ select{background:#fff;color:var(--tx);border:1px solid var(--line);padding:8px 
 .modal{background:rgba(10,35,50,.55)}
 .modal .box{border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 footer{color:var(--mut)}
+/* 카드형 선택지: 아이콘 + 제목 + 설명, 눌렀을 때 살짝 떠오름 */
+.opt{display:flex;align-items:flex-start;gap:10px;box-shadow:0 1px 2px rgba(13,92,140,.08)}
+.opt .oi{font-size:24px;line-height:1.1;flex:none}
+.opt .ot{min-width:0;display:block}
+.opt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(13,92,140,.16)}
+.opt:active:not(:disabled){transform:none}
+.opt:disabled{opacity:.55;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.opt:hover:not(:disabled){transform:none}}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -650,7 +658,8 @@ function ask(ch,cont){
   }
   ch.opts.forEach(o=>{
     const b=document.createElement('button');b.className='opt';
-    b.innerHTML=`<b>${T(o.label)}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}`;
+    const lb=T(o.label),m=lb.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    b.innerHTML=`${m?`<span class="oi">${m[1]}</span>`:''}<span class="ot"><b>${m?lb.slice(m[0].length):lb}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}</span>`;
     if(o.dis)b.disabled=true;
     b.onclick=()=>{
       L.pending=false;box.style.display='none';
