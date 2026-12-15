@@ -78,7 +78,8 @@ footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color
 html{-webkit-text-size-adjust:100%}
 /* ===== 디자인 레이어: 구글 Material 3 / 메타 스타일의 밝고 둥근 UI + 지구 색(바다·숲·대지) ===== */
 header{background:linear-gradient(120deg,#0d5c8c 0%,#17859b 55%,#2e8b57 100%);color:#fff;border:0;box-shadow:0 2px 10px rgba(13,92,140,.25)}
-header h1{color:#fff;font-weight:700;white-space:nowrap}
+header h1{color:#fff;font-weight:700;white-space:nowrap;cursor:pointer;user-select:none}
+header h1:hover{opacity:.85}
 header .note,header .hint{color:rgba(255,255,255,.85)}
 header .badge{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
 header button,header select{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45)}
@@ -174,7 +175,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
-<header><h1>🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><span id="online" class="note"></span><button id="btnCheer" style="display:none"></button><button id="btnHelp" data-i>❔ 게임 방법</button><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
+<header><h1 id="logo" role="button" tabindex="0" title="홈으로" data-it="홈으로">🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><span id="online" class="note"></span><button id="btnCheer" style="display:none"></button><button id="btnHelp" data-i>❔ 게임 방법</button><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
 <main>
 
 <!-- 홈/환생 준비 -->
@@ -773,6 +774,7 @@ function hazard(){
 function advance(){
   if(!L||L.ended||L.pending)return;
   L.age++;L.year++;
+  L.y0={s:L.savings,f:typeof L.fam==='number'?L.fam:0,k:L.stock||0};
   if(typeof Cloud!=='undefined'&&Cloud.updatePresence)Cloud.updatePresence();
   yearHeader();
   const stg=STAGES.find(x=>x.from===L.age);
@@ -1004,12 +1006,12 @@ function buyTicket(isAnn,name,cost,med){
     else if(r<.012*fl)lump('lotto3','3등',.4,0);
     else if(r<.06*fl)lump('lotto4','4등',.03,0);
     else if(r<.17*fl)lump('lotto5','5등',.005,0);
-    else log(T('🎟 {n}: 이번에는 꽝이었다.',{n}),'mut');
+    else log(T('🎟 {n}: 이번에는 꽝이었다. <b>−{c}</b>',{n,c:fmt(L.country,cost)}),'mut');
   }else{
     if(r<.0004*fl)ann('ann1','1등',1.2,20,1);
     else if(r<.002*fl)ann('ann2','2등',.25,10,0);
     else if(r<.012*fl)lump('ann3','3등',.05,0);
-    else log(T('🎟 {n}: 이번에는 꽝이었다.',{n}),'mut');
+    else log(T('🎟 {n}: 이번에는 꽝이었다. <b>−{c}</b>',{n,c:fmt(L.country,cost)}),'mut');
   }
 }
 function personal(next){
@@ -1022,8 +1024,10 @@ function personal(next){
   const major=a>=12&&Math.random()<(a>=25?.25:.08);
   if(!major){
     const e=pick(MINOR);S.hp=clamp(S.hp+e.hp*sev,0,10);
-    log(T('🩹 {t}',{t:T(e.t)}),'bad');meta.seen.e[e.t]=1;
-    if(a<19&&typeof L.fam==='number'){const c=.04*med;pay(c);log(T('💸 치료비로 집안 재산이 {a} 줄었다.',{a:fmt(L.country,c)}),'bad')}
+    meta.seen.e[e.t]=1;
+    const c=.02*med*(.5+Math.random()),kid=a<19&&typeof L.fam==='number';
+    pay(c);
+    log(T(kid?'🩹 {t} <b>−{a}</b> (집안 재산)':'🩹 {t} <b>−{a}</b>',{t:T(e.t),a:fmt(L.country,c)}),'bad');
     return next();
   }
   const e=pick(MAJOR.filter(x=>a>=x.minAge));
@@ -1032,11 +1036,23 @@ function personal(next){
   return ask({title:T('⚠ {t}',{t:T(e.t)}),text:'어떻게 대응할까?',opts:[
     {label:'제대로 치료받는다',desc:T('비용 {c} · 건강 {h}',{c:fmt(L.country,cost),h:(e.treat*sev).toFixed(1)}),
       dis:funds()-cost<-4*med?'빚을 더 질 수 없다':'',
-      fn(){pay(cost);S.hp=clamp(S.hp+e.treat*sev,0,10);log(T('🏥 치료를 받았다. ({c})',{c:fmt(L.country,cost)}),'bad')}},
+      fn(){pay(cost);S.hp=clamp(S.hp+e.treat*sev,0,10);log(T('🏥 치료를 받았다. <b>−{c}</b>',{c:fmt(L.country,cost)}),'bad')}},
     {label:'휴직하고 요양한다',desc:T('올해 소득 절반 · 비용 {c}',{c:fmt(L.country,rest)}),
-      fn(){pay(rest);L.income*=.5;S.hp=clamp(S.hp+e.treat*1.6*sev,0,10);log('🛌 일을 쉬며 요양했다.','bad')}},
+      fn(){pay(rest);L.income*=.5;S.hp=clamp(S.hp+e.treat*1.6*sev,0,10);log(T('🛌 일을 쉬며 요양했다. <b>−{c}</b> (올해 소득도 절반)',{c:fmt(L.country,rest)}),'bad')}},
     {label:'참고 버틴다',desc:T('비용 없음 · 건강 {h}',{h:(e.none*sev).toFixed(1)}),
       fn(){S.hp=clamp(S.hp+e.none*sev,0,10);log('이를 악물고 버텼다.','bad')}}]},next);
+}
+/* 한 해의 돈 정산: 올해 저축(+주식)이 얼마나 늘고 줄었는지와 현재 합계를 보여 준다 */
+function yearMoney(){
+  if(!L.y0)return;
+  const med=median(L.country,L.year),kid=L.age<19&&typeof L.fam==='number';
+  if(kid){
+    const d=(L.fam-L.y0.f)*med,tot=L.fam*med;
+    if(Math.abs(d)>=1)log(T('👪 올해 집안 재산 {s}{a} → 현재 {t}',{s:d>=0?'+':'−',a:fmt(L.country,Math.abs(d)),t:fmt(L.country,tot)}),d>=0?'good':'bad');
+    return;
+  }
+  const d=(L.savings+(L.stock||0))-(L.y0.s+L.y0.k),tot=L.savings+(L.stock||0);
+  if(Math.abs(d)>=1)log(T('📒 올해 저축 {s}{a} → 현재 {t}',{s:d>=0?'+':'−',a:fmt(L.country,Math.abs(d)),t:fmt(L.country,tot)}),d>=0?'good':'bad');
 }
 function stage3(){
   const S=L.stats,tgt=target();
@@ -1048,6 +1064,7 @@ function stage3(){
     log(T('💰 연소득 {i} <span class="mut">(3년 평균 기준 목표의 {p}%)</span>',{i:fmt(L.country,L.income),p:Math.round(avgR*100)}));
     L.peak=Math.max(L.peak,avgR);
   }
+  yearMoney();
   L.hist.push(L.retired||!L.job?null:avgR);
   if(ready&&avgR>=1)return endLife('win');
   if(S.hp<=0||Math.random()<hazard())return endLife('death');
@@ -1310,6 +1327,9 @@ $('#langSel').onchange=e=>{
 try{applyI18n()}catch(e){}
 $('#btnReborn').onclick=()=>show('home');
 $('#btnHelp').onclick=showHowto;
+/* 로고를 누르면 홈으로. 진행 중인 인생은 저장돼 있어 '이어하기'로 돌아올 수 있다 */
+const goHome=()=>{stopAuto();fxClose();$('#howto').style.display='none';if(L&&!L.ended&&!L.pending)saveLife();show('home')};
+$('#logo').onclick=goHome;$('#logo').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}};
 /* 실시간 접속자: Supabase Realtime presence (로그인 없이도 동작, 나라·직업·연령대만 공유) */
 let lobbyList=[],lobbyKey='',cheerAt=0;
 const lobbyInfo=()=>({c:L?L.country:null,j:L&&L.job?L.job:null,s:L?Math.floor(L.age/10):null});

@@ -288,6 +288,16 @@ window.LOCALES.en = {
   '📉 주식이 {p}% 떨어졌다. (평가액 {a})': '📉 Stocks fell {p}%. (Value {a})',
   '주식 평가액': 'Stock value',
 
+  '홈으로': 'Home',
+  /* ---------- money deltas ---------- */
+  '🩹 {t} <b>−{a}</b> (집안 재산)': '🩹 {t} <b>−{a}</b> (family assets)',
+  '🩹 {t} <b>−{a}</b>': '🩹 {t} <b>−{a}</b>',
+  '🏥 치료를 받았다. <b>−{c}</b>': '🏥 Received treatment. <b>−{c}</b>',
+  '🛌 일을 쉬며 요양했다. <b>−{c}</b> (올해 소득도 절반)': '🛌 Took time off to recover. <b>−{c}</b> (and half of this year’s income)',
+  '🎟 {n}: 이번에는 꽝이었다. <b>−{c}</b>': '🎟 {n}: No luck this time. <b>−{c}</b>',
+  '👪 올해 집안 재산 {s}{a} → 현재 {t}': '👪 Family assets this year {s}{a} → now {t}',
+  '📒 올해 저축 {s}{a} → 현재 {t}': '📒 Savings this year {s}{a} → now {t}',
+
   /* ---------- 2000-2026 world events ---------- */
   '9·11 테러와 세계 경기 둔화': '9/11 Attacks and a Global Slowdown',
   '미국 동시다발 테러 이후 항공·여행이 얼어붙고 증시가 흔들린다.': 'After the terror attacks in the US, air travel freezes and markets wobble.',
