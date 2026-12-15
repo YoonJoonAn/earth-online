@@ -76,6 +76,37 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .tl div.done i{background:#2f5f58}
 .tl div.cur i{background:var(--acc)}
 .tl div.cur{color:var(--acc);font-weight:700}
+.fx{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 50%,#0b1430,#02040a);display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;color:#e6edf3;text-align:center}
+.fx .stars{position:absolute;inset:0}
+.fx .stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw 1.6s infinite alternate}
+@keyframes tw{from{opacity:.15}to{opacity:1}}
+.fxbox{position:relative;z-index:2}
+.globe{font-size:120px;line-height:1;transition:transform 1.1s cubic-bezier(.6,0,.9,.4),opacity 1.1s}
+.globe.zoom{transform:scale(12);opacity:0}
+.fxmsg{margin-top:12px;color:var(--mut)}
+.fxskip{position:absolute;right:14px;top:14px;z-index:5}
+.reveal{position:relative;z-index:3;padding:20px;max-width:560px;animation:pop .6s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.reveal .flag{font-size:96px;line-height:1}
+.reveal h2{font-size:26px;margin:8px 0 2px;color:#fff}
+.reveal p{margin:4px 0;color:#c9d4e0;font-size:15px}
+.reveal .tiermsg{font-size:18px;font-weight:700;margin:14px 0}
+.fx.tier-low{background:radial-gradient(circle at 50% 30%,#1b2230,#04060a)}
+.fx.tier-low .tiermsg{color:#9fb4d6}
+.fx.tier-top{background:radial-gradient(circle at 50% 30%,#3a2d06,#0a0802)}
+.fx.tier-top .tiermsg{color:var(--gold)}
+.fx.tier-up .tiermsg{color:#c8b6ff}
+.bolt{position:absolute;inset:0;background:#cfe3ff;opacity:0;animation:bolt 3.2s infinite;z-index:1;pointer-events:none}
+@keyframes bolt{0%,88%,92%,96%,100%{opacity:0}89%{opacity:.75}93%{opacity:.45}97%{opacity:.85}}
+.rain{position:absolute;inset:0;pointer-events:none;z-index:1}
+.rain span{position:absolute;top:-12%;font-size:24px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(125vh) rotate(360deg)}}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:520px;max-height:90vh;overflow:auto;padding:20px}
+.modal h3{margin:0 0 10px;color:var(--acc)}
+.modal li{margin:8px 0;line-height:1.55;font-size:14px}
+.modal ul{padding-left:18px;margin:0 0 14px}
+@media(prefers-reduced-motion:reduce){.fx *,.fx{animation:none!important;transition:none!important}}
 #langSel{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
 @media(max-width:600px){
   header{flex-wrap:wrap;padding:10px 12px}
@@ -91,7 +122,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
-<header><h1>🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
+<header><h1>🌍 <span data-i>지구온라인</span></h1><span class="badge" data-i>프로토타입 v0.1</span><span class="note hint" data-i>1턴 = 1년 · 환생 로그라이크 · 수치/통계는 임시값</span><div id="cloudBox"></div><button id="btnHelp" data-i>❔ 게임 방법</button><select id="langSel" title="Language"><option value="ko">한국어</option><option value="en">English</option></select></header>
 <main>
 
 <!-- 홈/환생 준비 -->
@@ -142,6 +173,8 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <button class="pri" id="btnReborn" data-i>환생 준비로 ▶</button>
 </section>
 </main>
+<div id="birthFx" class="fx"></div>
+<div id="howto" class="modal"></div>
 <footer data-i>※ 소득·수명·사건 데이터는 설계 검증용 임시값이며, 정식 버전 전에 통계 출처 확인과 사실 검수가 필요합니다.</footer>
 
 <script src="locales/en.js"></script>
@@ -332,6 +365,21 @@ const hasT=id=>L.traits.includes(id);
 const LE=()=>L.stats.luck*(hasT('lucky')?1.15:1);
 const target=()=>sig(median(L.country,L.year)*L.N);
 
+/* 태어날 때의 가정: 부모 직업·집안 재산(중위소득 배수)·형제자매. 수치는 임시값 */
+const PJOBS={'하위 계층':['일용직 노동자','식당 종업원','청소·경비 노동자','영세 농부','공장 비정규직'],
+  '중간 계층':['회사원','공장 근로자','자영업자','택시·운송 기사','영업직 사원'],
+  '중상 계층':['중견기업 관리자','교사·공무원','간호사·기술자','중소기업 사장','은행원'],
+  '상위 계층':['대기업 임원','의사','변호사','대형 사업가','대학교수']};
+const FAM0={'하위 계층':[.2,1],'중간 계층':[1.5,3],'중상 계층':[4,7],'상위 계층':[9,15]};
+const SIBM={KR:.8,US:1.4,JP:.8,DE:1,IN:2,BR:1.6};
+const ORD=['첫째','둘째','셋째','넷째','다섯째','여섯째'];
+function relName(sb){ // 나(성별) 기준 호칭
+  if(sb.gap>0)return sb.g==='M'?(L.gender==='F'?'오빠':'형'):(L.gender==='F'?'언니':'누나');
+  return sb.g==='M'?'남동생':'여동생';
+}
+// 미성년 시기의 비용은 집안 재산(fam)에서, 성인이 되면 내 저축에서 나간다
+const funds=()=>L.age<19&&typeof L.fam==='number'?L.fam*median(L.country,L.year):L.savings;
+function pay(c){if(L.age<19&&typeof L.fam==='number')L.fam-=c/median(L.country,L.year);else L.savings-=c}
 function newLife(){
   const cs=Object.keys(COUNTRIES).filter(k=>k!==meta.lastC);
   const c=pick(cs);
@@ -349,6 +397,18 @@ function newLife(){
     retired:false,savings:0,income:0,peak:0,hist:[],incs:[],logs:[],pending:false,ended:false,crisisNow:0,maxJobs:{},annuity:[],stock:0,stockMu:.07,stockSd:.16,sportNow:null,
     married:false,single:false,marryAge:0,kidBirths:[],noKids:false};
   L.year=L.birth;
+  // 성별(무작위), 형제자매(나라별 평균, 가까운 순서로 나이 차 2~5년씩), 부모 직업, 집안 재산
+  L.gender=Math.random()<.5?'M':'F';
+  const nSib=clamp(Math.round(SIBM[c]+randn()*.9),0,5);
+  L.order=ri(1,nSib+1);L.sibs=[];
+  let up=0,dn=0;
+  for(let i=1;i<=nSib+1;i++){
+    if(i===L.order)continue;
+    const gap=i<L.order?(up+=ri(2,5)):-(dn+=ri(2,5));
+    L.sibs.push({g:Math.random()<.5?'M':'F',gap});
+  }
+  L.parentJob=pick(PJOBS[tier.n]);
+  const f0=FAM0[tier.n];L.fam=rnd(f0[0],f0[1]);L.loans=[];
   meta.seen.c[c]=1;
 }
 
@@ -575,6 +635,10 @@ function advance(){
 function stage2(){
   const c=L.country,a=L.age,S=L.stats,med=median(c,L.year);
   if(a>=65&&!L.retired){L.retired=true;log('🌅 은퇴했다. 이제 연금으로 생활한다.','mut')}
+  if(a===19&&typeof L.fam==='number'){ // 집안 형편이 독립 자금(또는 빚)으로 이어진다
+    const v=clamp(L.fam,-2,10)*med*.25;L.savings+=v;
+    log(T(v>=0?'👪 집안 형편 덕분에 독립 자금 {a}를 받았다.':'👪 집안 사정으로 {a}의 빚을 안고 시작한다.',{a:fmt(L.country,Math.abs(v))}),v>=0?'good':'bad');
+  }
   const gk=hasT('genius')?1.2:1,ck=hasT('social')?1.2:1;
   if(a>=7&&a<=18)S.int=clamp(S.int+.15*gk*L.study,0,10);
   if(L.edu==='uni'&&a>=19&&a<=22)S.int=clamp(S.int+.12*gk,0,10);
@@ -616,10 +680,81 @@ function stage2(){
       if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
     }
   }
-  sportsFan(()=>invest(()=>lottery(()=>personal(stage3))));
+  familyEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))));
 }
 /* 복권·연금복권: 성인(19~79세)이 되면 해마다 약 10% 확률로 살 기회가 온다.
    당첨금은 저축에만 더해지고 '목표 소득'에는 포함되지 않는다. 확률·금액은 임시값이며 운이 높으면 당첨 확률이 최대 +50% */
+/* 가족 이벤트: 형제자매의 이정표(정해진 나이)와 부모·형제와 얽힌 돈 문제(무작위, 해마다 약 13%).
+   미성년이면 집안 재산이, 성인이면 내 저축이 오르내리고 일부는 선택지가 나온다. 수치는 임시값 */
+function familyEvent(next){
+  if(typeof L.fam!=='number')return next();
+  const a=L.age,med=median(L.country,L.year),sibs=L.sibs||[],A=m=>fmt(L.country,m*med),adult=a>=19;
+  // 1) 빌려준 돈 정산
+  const due=(L.loans||[]).find(x=>x.due===a);
+  if(due){
+    L.loans=L.loans.filter(x=>x!==due);
+    if(Math.random()<.55){L.savings+=due.amt;log(T('💰 빌려준 돈 {a}을(를) 돌려받았다.',{a:fmt(L.country,due.amt)}),'good')}
+    else log(T('💸 빌려준 돈 {a}은(는) 끝내 돌려받지 못했다.',{a:fmt(L.country,due.amt)}),'bad');
+    return next();
+  }
+  // 2) 형제자매의 인생 이정표
+  for(const sb of sibs){
+    const sa=a+sb.gap,r=T(relName(sb));
+    if(sb.gap>0&&sa===19){
+      if(Math.random()<.65){const m=.6;L.fam-=m;log(T('🎓 {r}이(가) 대학에 들어갔다. 학비로 집안 재산이 {a} 줄었다.',{r,a:A(m)}),'bad')}
+      else{const m=.3;L.fam+=m;log(T('💼 {r}이(가) 일찍 취업했다. 집안 살림에 보탬이 된다. (+{a})',{r,a:A(m)}),'good')}
+      return next();
+    }
+    if(sb.gap<0&&a===-sb.gap){L.fam-=.25;log(T('👶 {r}이(가) 태어났다! 식구가 늘어 살림이 조금 빠듯해졌다.',{r}),'mut');return next()}
+    if(sb.gap<0&&sa===19&&adult){
+      const m=.3;
+      return ask({title:T('🎓 {r}이(가) 대학에 들어갔다',{r}),text:'가족 모두가 기뻐한다. 학비를 조금 보태 줄까?',opts:[
+        {label:'학비를 보태 준다',desc:T('인맥 +0.2 · 비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;L.stats.con=clamp(L.stats.con+.2,0,10);log(T('🎓 {r}의 학비를 보태 주었다. ({c})',{r,c:A(m)}),'good')}},
+        {label:'마음으로 응원한다',desc:'비용 없음',fn(){log(T('{r}을(를) 응원해 주었다.',{r}),'mut')}}]},next);
+    }
+  }
+  // 3) 무작위 가족 사건
+  if(a<3||a>60||Math.random()>=.13)return next();
+  const pool=[];
+  pool.push('hurt','biz');
+  if(!adult)pool.push('jobloss','raise');
+  if(adult&&sibs.length&&a>=23&&L.savings>.3*med)pool.push('sibloan');
+  if(adult&&a>=25)pool.push('support');
+  const ev=pick(pool);
+  if(ev==='hurt'){
+    const m=rnd(.15,.5);
+    if(!adult){L.fam-=m;log(T('🩹 부모님이 다치셨다. 치료비로 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
+    return ask({title:'🚑 부모님이 다치셨다',text:T('입원과 치료로 큰 비용이 든다. 치료비 {c}가 필요하다.',{c:A(m)}),opts:[
+      {label:'치료비를 보탠다',desc:T('비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;log(T('🚑 부모님의 치료비를 보탰다. ({c})',{c:A(m)}),'bad')}},
+      {label:'형편이 안 된다',desc:'비용 없음',fn(){log('부모님께 죄송한 마음뿐이었다.','mut')}}]},next);
+  }
+  if(ev==='biz'){
+    if(a>45)return next();
+    if(Math.random()<.4){
+      const m=rnd(.8,3);if(!adult)L.fam+=m;
+      log(T(adult?'📈 부모님이 시작한 사업이 잘되었다.':'📈 부모님이 시작한 사업이 잘되었다. 집안 재산이 {a} 늘었다.',{a:A(m)}),'good');return next();
+    }
+    const m=rnd(1,4);
+    if(!adult){L.fam-=m;log(T('📉 부모님이 사업에 실패했다. 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
+    const loan=.5*med;
+    return ask({title:'📉 부모님의 사업이 망했다',text:'부모님이 사업에 실패해 빚을 졌다. 도움을 청하셨다.',opts:[
+      {label:'돈을 빌려 드린다',desc:T('비용 {c} · 돌려받을지는 알 수 없다',{c:A(.5)}),dis:L.savings-loan<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=loan;L.loans.push({amt:loan,due:a+4});log(T('💸 부모님께 {c}을(를) 빌려 드렸다.',{c:A(.5)}),'bad')}},
+      {label:'거절한다',desc:'내 돈을 지킨다',fn(){L.stats.con=clamp(L.stats.con-.2,0,10);log('도와드리지 못했다. 마음이 무겁다.','mut')}}]},next);
+  }
+  if(ev==='jobloss'){const m=rnd(.4,1.2);L.fam-=m;log(T('📉 부모님이 일자리를 잃으셨다. 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
+  if(ev==='raise'){const m=rnd(.2,.8);L.fam+=m;log(T('📈 부모님의 월급이 올랐다. 집안 재산이 {a} 늘었다.',{a:A(m)}),'good');return next()}
+  if(ev==='sibloan'){
+    const sb=pick(sibs),r=T(relName(sb)),loan=.3*med;
+    return ask({title:T('💬 {r}이(가) 돈을 빌려 달라고 한다',{r}),text:'사정이 급해 보인다. 어떻게 할까?',opts:[
+      {label:'빌려준다',desc:T('비용 {c} · 돌려받을지는 알 수 없다',{c:A(.3)}),fn(){L.savings-=loan;L.loans.push({amt:loan,due:a+3});log(T('💸 {r}에게 {c}을(를) 빌려주었다.',{r,c:A(.3)}),'bad')}},
+      {label:'거절한다',desc:'내 돈을 지킨다',fn(){log(T('{r}의 부탁을 거절했다.',{r}),'mut')}}]},next);
+  }
+  // support: 부모님 용돈 (부모 형편이 어려운 경우가 많다)
+  const m=.15;
+  return ask({title:'🎁 부모님께 용돈을 드릴까?',text:'부모님이 나이 들어 가신다. 용돈을 드리면 마음이 편해진다.',opts:[
+    {label:'용돈을 드린다',desc:T('인맥 +0.1 · 비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;L.stats.con=clamp(L.stats.con+.1,0,10);log(T('🎁 부모님께 용돈을 드렸다. ({c})',{c:A(m)}),'good')}},
+    {label:'이번에는 여유가 없다',desc:'비용 없음',fn(){log('이번에는 마음만 전했다.','mut')}}]},next);
+}
 /* 올림픽·월드컵 같은 스포츠 대회가 열린 해: 직접 가거나, 함께 응원하거나, 관심 없이 지나간다 */
 function sportsFan(next){
   const title=L.sportNow;L.sportNow=null;
@@ -690,17 +825,19 @@ function personal(next){
   const major=a>=12&&Math.random()<(a>=25?.25:.08);
   if(!major){
     const e=pick(MINOR);S.hp=clamp(S.hp+e.hp*sev,0,10);
-    log(T('🩹 {t}',{t:T(e.t)}),'bad');meta.seen.e[e.t]=1;return next();
+    log(T('🩹 {t}',{t:T(e.t)}),'bad');meta.seen.e[e.t]=1;
+    if(a<19&&typeof L.fam==='number'){const c=.04*med;pay(c);log(T('💸 치료비로 집안 재산이 {a} 줄었다.',{a:fmt(L.country,c)}),'bad')}
+    return next();
   }
   const e=pick(MAJOR.filter(x=>a>=x.minAge));
   meta.seen.e[e.t]=1;
   const cost=e.cost*med,rest=e.cost*.4*med;
   return ask({title:T('⚠ {t}',{t:T(e.t)}),text:'어떻게 대응할까?',opts:[
     {label:'제대로 치료받는다',desc:T('비용 {c} · 건강 {h}',{c:fmt(L.country,cost),h:(e.treat*sev).toFixed(1)}),
-      dis:L.savings-cost<-4*med?'빚을 더 질 수 없다':'',
-      fn(){L.savings-=cost;S.hp=clamp(S.hp+e.treat*sev,0,10);log(T('🏥 치료를 받았다. ({c})',{c:fmt(L.country,cost)}),'bad')}},
+      dis:funds()-cost<-4*med?'빚을 더 질 수 없다':'',
+      fn(){pay(cost);S.hp=clamp(S.hp+e.treat*sev,0,10);log(T('🏥 치료를 받았다. ({c})',{c:fmt(L.country,cost)}),'bad')}},
     {label:'휴직하고 요양한다',desc:T('올해 소득 절반 · 비용 {c}',{c:fmt(L.country,rest)}),
-      fn(){L.savings-=rest;L.income*=.5;S.hp=clamp(S.hp+e.treat*1.6*sev,0,10);log('🛌 일을 쉬며 요양했다.','bad')}},
+      fn(){pay(rest);L.income*=.5;S.hp=clamp(S.hp+e.treat*1.6*sev,0,10);log('🛌 일을 쉬며 요양했다.','bad')}},
     {label:'참고 버틴다',desc:T('비용 없음 · 건강 {h}',{h:(e.none*sev).toFixed(1)}),
       fn(){S.hp=clamp(S.hp+e.none*sev,0,10);log('이를 악물고 버텼다.','bad')}}]},next);
 }
@@ -765,14 +902,26 @@ function stageLabel(){
 const STAGES=[
   {from:0,to:6,e:'👶',n:'유아',r:'0–6'},{from:7,to:12,e:'🧒',n:'어린이',r:'7–12'},{from:13,to:18,e:'🧑‍🎓',n:'청소년',r:'13–18'},
   {from:19,to:29,e:'🧑',n:'청년',r:'19–29'},{from:30,to:64,e:'🧑‍💼',n:'어른',r:'30–64'},{from:65,to:999,e:'🧓',n:'노년',r:'65+'}];
+function faceFor(st,a){
+  const M=L.gender==='M',F=L.gender==='F',g=(m,f,n)=>M?m:F?f:n;
+  switch(st.n){
+    case '유아':return '👶';
+    case '어린이':return g('👦','👧','🧒');
+    case '청소년':return g('👨‍🎓','👩‍🎓','🧑‍🎓');
+    case '청년':return L.edu==='uni'&&a<=22?g('👨‍🎓','👩‍🎓','🧑‍🎓'):L.job?g('👨‍💼','👩‍💼','🧑‍💼'):g('👨','👩','🧑');
+    case '어른':return g('👨‍💼','👩‍💼','🧑‍💼');
+    default:return g('👴','👵','🧓');
+  }
+}
 function kidIcon(age){return age<7?'👶':age<13?'🧒':age<19?'🧑‍🎓':'🧑'}
 function renderStage(){
   const a=L.age,idx=STAGES.findIndex(x=>a>=x.from&&a<=x.to),st=STAGES[idx];
-  let face=st.e;
-  if(st.n==='청년')face=L.edu==='uni'&&a<=22?'🧑‍🎓':L.job?'🧑‍💼':'🧑';
+  const face=faceFor(st,a);
   const kids=(L.kidBirths||[]).map(b=>a-b).filter(x=>x>=0);
   const fam=[`<span class="chip ${L.married?'on':''}">${L.married?T('💍 기혼 ({a}세 결혼)',{a:L.marryAge}):L.single?T('🧍 비혼'):a>=19?T('🧍 미혼'):T('🏠 부모님과 함께')}</span>`]
-    .concat(kids.map(k=>`<span class="chip on">${kidIcon(k)} ${T('자녀 {k}세',{k})}</span>`)).join('');
+    .concat(kids.map(k=>`<span class="chip on">${kidIcon(k)} ${T('자녀 {k}세',{k})}</span>`))
+    .concat(L.gender?[`<span class="chip">${(L.sibs||[]).length?T('👫 형제자매 {n}명 · {o}',{n:(L.sibs||[]).length,o:T(ORD[L.order-1])}):T('👤 외동')}</span>`]:[])
+    .concat(L.gender&&a<19?[`<span class="chip">${T('👪 부모님: {j}',{j:T(L.parentJob)})}</span>`]:[]).join('');
   const tl=STAGES.map((x,i)=>`<div class="${i<idx?'done':i===idx?'cur':''}"><i></i>${T(x.n)}<br>${x.r}</div>`).join('');
   $('#stageBox').innerHTML=`<div class="stg"><div class="avatar">${face}</div><div><div class="stgname">${T(st.n)}</div><div class="note">${T('{a}세',{a})} · ${stageLabel()}</div><div class="fam">${fam}</div></div></div><div class="tl">${tl}</div>`;
 }
@@ -784,7 +933,9 @@ function render(){
   $('#status').innerHTML=`
    <div class="kv"><span>${T('나라')}</span><b>${co.flag} ${T(co.name)}</b></div>
    <div class="kv"><span>${T('시기')}</span><b>${T('{y}년 ({a}세)',{y:L.year,a:L.age})}</b></div>
-   <div class="kv"><span>${T('부모')}</span><b>${T(L.tier.n)}</b></div>
+   ${L.gender?`<div class="kv"><span>${T('성별')}</span><b>${T(L.gender==='F'?'여성':'남성')}</b></div>`:''}
+   <div class="kv"><span>${T('부모')}</span><b>${T(L.tier.n)}${L.parentJob?' · '+T(L.parentJob):''}</b></div>
+   ${L.age<19&&typeof L.fam==='number'?`<div class="kv"><span>${T('집안 재산')}</span><b style="color:${L.fam<0?'var(--red)':'inherit'}">${fmt(L.country,L.fam*median(L.country,L.year))}</b></div>`:''}
    <div class="kv"><span>${T('상태')}</span><b>${stageLabel()}${L.job?T(' (경력 {n}년)',{n:L.exp}):''}</b></div>
    <div class="kv"><span>${T('가족')}</span><b>${L.married?T('기혼'):L.single?T('비혼'):T('미혼')}${kidsN()?T(' · 자녀 {n}명',{n:kidsN()}):''}</b></div>
    <div class="kv"><span>${T('올해 소득')}</span><b>${L.job&&!L.retired?fmt(L.country,L.income):'-'}</b></div>
@@ -862,10 +1013,60 @@ function startLife(){
   const co=COUNTRIES[L.country];
   show('life');
   yearHeader();
-  log(T('🌱 {b}년, {f} <b>{c}</b>에서 태어났다. 부모님은 <b>{t}</b>이다.',{b:L.birth,f:co.flag,c:T(co.name),t:T(L.tier.n)}),'good');
+  log(T('🌱 {b}년, {f} <b>{c}</b>에서 {g}(으)로 태어났다.',{b:L.birth,f:co.flag,c:T(co.name),g:T(L.gender==='F'?'여자아이':'남자아이')}),'good');
+  log(T('👪 {j}인 부모님 아래에서 태어났습니다. (부모님 계층: <b>{t}</b>)',{j:T(L.parentJob),t:T(L.tier.n)}),'good');
+  log(L.sibs.length?T('👫 형제자매는 {n}명이고, 당신은 {o}입니다.',{n:L.sibs.length,o:T(ORD[L.order-1])}):T('👤 외동으로, 형제자매 없이 태어났다.'),'mut');
   log(T('🎯 목표: 연봉 {t} <span class="mut">(그 해 중위소득의 {n}배, 최근 3년 평균 기준)</span>',{t:fmt(L.country,target()),n:L.N.toFixed(1)}));
   if(meta.lives>0)log(T('📈 환생 {n}회차: 지난 인생보다 목표 배율이 {p}% 높아졌다.',{n:meta.lives+1,p:Math.round(TARGET_STEP/(L.N-TARGET_STEP)*100)}),'bad');
   render();saveLife();
+  birthIntro();
+}
+/* 출생 연출: 우주 → 지구본이 돌다가 빨려 들어가 → 나라·가정 공개(부모 형편에 따른 효과) */
+const GLOBE={KR:'🌏',JP:'🌏',IN:'🌏',US:'🌎',BR:'🌎',DE:'🌍'};
+let fxTimers=[];
+function fxClear(){fxTimers.forEach(x=>{clearTimeout(x);clearInterval(x)});fxTimers=[]}
+function fxClose(){fxClear();const f=$('#birthFx');f.style.display='none';f.innerHTML='';f.className='fx'}
+function birthIntro(){
+  if(SIM||typeof setTimeout==='undefined'||!L||!L.gender)return;
+  const f=$('#birthFx'),co=COUNTRIES[L.country],tn=L.tier.n;
+  const reduce=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let stars='';for(let i=0;i<70;i++)stars+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2).toFixed(2)}s"></i>`;
+  const tier={'하위 계층':['tier-low','⛈ 어려운 형편에서 태어났다. 시작이 쉽지 않을 것이다.','💧'],'중간 계층':['tier-mid','🌤 평범한 가정에서 태어났다.',''],
+    '중상 계층':['tier-up','✨ 여유 있는 가정에서 태어났다.','✨'],'상위 계층':['tier-top','💰 부유한 가정에서 태어났다! 모두가 환호한다.','💵']}[tn];
+  fxClear();f.className='fx';f.style.display='flex';
+  f.innerHTML=`<div class="stars">${stars}</div><div class="fxbox"><div class="globe" id="fxGlobe">🌍</div><div class="fxmsg">${T('우주에서 지구로…')}</div></div><button class="fxskip" id="fxSkip">${T('건너뛰기 ▶')}</button>`;
+  const reveal=()=>{
+    fxClear();
+    let rain='';
+    if(tier[2]){const em=tn==='상위 계층'?['💵','💲','💰','🎉']:[tier[2]];for(let i=0;i<30;i++)rain+=`<span style="left:${(Math.random()*100).toFixed(1)}%;animation-duration:${(2+Math.random()*3).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s">${pick(em)}</span>`}
+    f.className='fx '+tier[0];
+    f.innerHTML=`<div class="stars">${stars}</div>${tn==='하위 계층'?'<div class="bolt"></div>':''}<div class="rain">${rain}</div>
+      <div class="reveal"><div class="flag">${co.flag}</div><h2>${T(co.name)} · ${T('{b}년',{b:L.birth})}</h2>
+      <p>${T(L.gender==='F'?'여자아이로 태어났다':'남자아이로 태어났다')}</p>
+      <p>${T('{j}인 부모님 아래에서 태어났습니다.',{j:T(L.parentJob)})}</p>
+      <p>${L.sibs.length?T('형제자매는 {n}명이고, 당신은 {o}입니다.',{n:L.sibs.length,o:T(ORD[L.order-1])}):T('외동입니다.')}</p>
+      <div class="tiermsg">${T(tier[1])}</div><button class="pri" id="fxGo">${T('삶을 시작한다 ▶')}</button></div>`;
+    $('#fxGo').onclick=fxClose;
+  };
+  $('#fxSkip').onclick=reveal;f.onclick=e=>{if(e.target===f)reveal()};
+  if(reduce)return reveal();
+  const g=$('#fxGlobe'),seq=['🌍','🌎','🌏'];let i=0;
+  fxTimers.push(setInterval(()=>{g.textContent=i<8?seq[i%3]:(GLOBE[L.country]||'🌍');i++},140));
+  fxTimers.push(setTimeout(()=>{g.textContent=GLOBE[L.country]||'🌍';g.classList.add('zoom')},1500));
+  fxTimers.push(setTimeout(reveal,2700));
+}
+/* 첫 방문 안내(이 기기에서 처음 한 번) — 상단 '게임 방법' 버튼으로 다시 볼 수 있다 */
+function showHowto(){
+  const m=$('#howto');
+  m.innerHTML=`<div class="box"><h3>${T('🌍 지구온라인 게임 방법')}</h3><ul>
+    <li>${T('🌱 1980~2005년 사이, 무작위 나라와 가정에서 태어납니다. 부모님의 형편이 난이도를 정합니다.')}</li>
+    <li>${T('📅 한 턴은 1년입니다. 학교, 대학, 직업, 결혼, 투자 같은 갈림길에서 선택하세요.')}</li>
+    <li>${T('🎯 그 해 중위소득의 몇 배 이상을 3년 평균으로 벌면 성공! 환생할수록 목표가 높아집니다.')}</li>
+    <li>${T('⭐ 성공해도 실패해도 환생 포인트를 얻어, 시작 스탯과 특성을 키울 수 있습니다.')}</li>
+    <li>${T('☁ Google로 로그인하면 웹과 모바일에서 기록이 이어집니다.')}</li></ul>
+    <button class="pri" id="howtoOk">${T('시작하기')}</button></div>`;
+  m.style.display='flex';
+  $('#howtoOk').onclick=()=>{m.style.display='none';store.set('jigu_intro','1')};
 }
 function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}if(!SIM)autoLabel()}
 function autoLabel(){$('#btnAuto').textContent=autoTimer?T('⏸ 멈춤'):T('자동 진행')}
@@ -907,6 +1108,8 @@ $('#langSel').onchange=e=>{
 };
 try{applyI18n()}catch(e){}
 $('#btnReborn').onclick=()=>show('home');
+$('#btnHelp').onclick=showHowto;
+try{if(typeof setTimeout!=='undefined'&&!store.get('jigu_intro'))showHowto()}catch(e){}
 $('#btnReset').onclick=()=>{if(confirm(T('저장된 환생 기록을 모두 지울까요?'))){meta=defMeta();save();renderHome()}};
 renderHome();
 
