@@ -35,8 +35,22 @@ button.pri{background:var(--acc);color:#04201c;border-color:var(--acc);font-weig
 .kv{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .kv b{font-weight:600;text-align:right}
 small.fx{display:block;font-weight:400;font-size:11px;color:var(--mut)}
-#log small.fx{display:inline}
+#log small.fx{display:none}
+#log .ln.krw small.fx{display:inline}
+#log .ln{cursor:default}
+#log .old{display:none}
+#log .old.open,#log.all .old{display:block}
+#log .yr{cursor:pointer}
+#log .yr .cnt{color:var(--mut);font-weight:400;margin-left:6px}
+.lt{position:fixed;left:0;top:0;z-index:55;font-size:46px;line-height:1;background:none;border:0;padding:10px;cursor:pointer;filter:drop-shadow(0 0 10px #ffd34d);animation:fly 6s linear forwards}
+@keyframes fly{0%{transform:translate(var(--x0),var(--y0)) rotate(0)}25%{transform:translate(var(--x1),var(--y1)) rotate(20deg)}50%{transform:translate(var(--x2),var(--y2)) rotate(-20deg)}75%{transform:translate(var(--x3),var(--y3)) rotate(20deg)}100%{transform:translate(var(--x4),var(--y4)) rotate(0)}}
+.lt:hover{transform:scale(1.2)}
+.other{display:flex;gap:6px;margin-top:8px}
+.other input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:inherit;padding:8px;font:inherit}
+.logbar{display:flex;justify-content:space-between;align-items:center}
+.logbar button{font-size:12px;padding:3px 8px}
 .opt small.fx{display:inline}
+#choice p small.fx{display:inline}
 .kv span{color:var(--mut)}
 #log{height:340px;overflow:auto;background:var(--panel2);border-radius:8px;padding:10px;font-size:14px}
 #log .yr{margin-top:10px;font-size:12px;color:var(--gold);font-weight:700;border-top:1px solid var(--line);padding-top:6px}
@@ -76,26 +90,26 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .tl div.done i{background:#2f5f58}
 .tl div.cur i{background:var(--acc)}
 .tl div.cur{color:var(--acc);font-weight:700}
-.fx{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 50%,#0b1430,#02040a);display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;color:#e6edf3;text-align:center}
-.fx .stars{position:absolute;inset:0}
-.fx .stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw 1.6s infinite alternate}
+.bfx{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 50%,#0b1430,#02040a);display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;color:#e6edf3;text-align:center}
+.bfx .stars{position:absolute;inset:0}
+.bfx .stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:tw 1.6s infinite alternate}
 @keyframes tw{from{opacity:.15}to{opacity:1}}
-.fxbox{position:relative;z-index:2}
+.bfxbox{position:relative;z-index:2}
 .globe{font-size:120px;line-height:1;transition:transform 1.1s cubic-bezier(.6,0,.9,.4),opacity 1.1s}
 .globe.zoom{transform:scale(12);opacity:0}
-.fxmsg{margin-top:12px;color:var(--mut)}
-.fxskip{position:absolute;right:14px;top:14px;z-index:5}
+.bfxmsg{margin-top:12px;color:var(--mut)}
+.bfxskip{position:absolute;right:14px;top:14px;z-index:5}
 .reveal{position:relative;z-index:3;padding:20px;max-width:560px;animation:pop .6s ease-out}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 .reveal .flag{font-size:96px;line-height:1}
 .reveal h2{font-size:26px;margin:8px 0 2px;color:#fff}
 .reveal p{margin:4px 0;color:#c9d4e0;font-size:15px}
 .reveal .tiermsg{font-size:18px;font-weight:700;margin:14px 0}
-.fx.tier-low{background:radial-gradient(circle at 50% 30%,#1b2230,#04060a)}
-.fx.tier-low .tiermsg{color:#9fb4d6}
-.fx.tier-top{background:radial-gradient(circle at 50% 30%,#3a2d06,#0a0802)}
-.fx.tier-top .tiermsg{color:var(--gold)}
-.fx.tier-up .tiermsg{color:#c8b6ff}
+.bfx.tier-low{background:radial-gradient(circle at 50% 30%,#1b2230,#04060a)}
+.bfx.tier-low .tiermsg{color:#9fb4d6}
+.bfx.tier-top{background:radial-gradient(circle at 50% 30%,#3a2d06,#0a0802)}
+.bfx.tier-top .tiermsg{color:var(--gold)}
+.bfx.tier-up .tiermsg{color:#c8b6ff}
 .bolt{position:absolute;inset:0;background:#cfe3ff;opacity:0;animation:bolt 3.2s infinite;z-index:1;pointer-events:none}
 @keyframes bolt{0%,88%,92%,96%,100%{opacity:0}89%{opacity:.75}93%{opacity:.45}97%{opacity:.85}}
 .rain{position:absolute;inset:0;pointer-events:none;z-index:1}
@@ -106,7 +120,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .modal h3{margin:0 0 10px;color:var(--acc)}
 .modal li{margin:8px 0;line-height:1.55;font-size:14px}
 .modal ul{padding-left:18px;margin:0 0 14px}
-@media(prefers-reduced-motion:reduce){.fx *,.fx{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.bfx *,.bfx{animation:none!important;transition:none!important}}
 #langSel{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
 @media(max-width:600px){
   header{flex-wrap:wrap;padding:10px 12px}
@@ -152,7 +166,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="card"><h2 data-i>목표 대비 소득</h2><svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><div class="note" id="sparkNote"></div></div>
     </div>
     <div>
-      <div class="card"><h2 data-i>인생 기록</h2><div id="log"></div></div>
+      <div class="card"><div class="logbar"><h2 data-i>인생 기록</h2><button id="logToggle" data-i>전체 기록 보기</button></div><div id="log"></div></div>
       <div class="card" id="choice" style="display:none"></div>
       <div class="row">
         <button class="pri" id="btnNext" data-i>다음 해 ▶</button>
@@ -173,7 +187,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <button class="pri" id="btnReborn" data-i>환생 준비로 ▶</button>
 </section>
 </main>
-<div id="birthFx" class="fx"></div>
+<div id="birthFx" class="bfx"></div>
 <div id="howto" class="modal"></div>
 <footer data-i>※ 소득·수명·사건 데이터는 설계 검증용 임시값이며, 정식 버전 전에 통계 출처 확인과 사실 검수가 필요합니다.</footer>
 
@@ -354,8 +368,8 @@ function fmtKRW(v){
 function fmt(c,v,y){
   if(y==null)y=L?L.year:2025;
   if(COUNTRIES[c].cur==='KRW')return fmtKRW(v);
-  const r=Math.round(v);
-  const loc=(r<0?'-':'')+new Intl.NumberFormat(LANG==='ko'?'ko-KR':'en-US',{style:'currency',currency:COUNTRIES[c].cur,maximumFractionDigits:0}).format(Math.abs(r));
+  const r=Math.round(v),big=Math.abs(r)>=10000;
+  const loc=(r<0?'-':'')+new Intl.NumberFormat('en-US',big?{style:'currency',currency:COUNTRIES[c].cur,notation:'compact',maximumFractionDigits:1}:{style:'currency',currency:COUNTRIES[c].cur,maximumFractionDigits:0}).format(Math.abs(r));
   return `${loc}<small class="fx"> ≈ ${fmtKRW(v*fxRate(c,y))}</small>`;
 }
 
@@ -415,7 +429,20 @@ function newLife(){
 function addLogNode(kind,cls,t){
   const d=document.createElement('div');
   if(kind==='yr'){d.className='yr';d.textContent=t}else{d.className='ln '+(cls||'');d.innerHTML=t}
-  $('#log').appendChild(d);$('#log').scrollTop=1e9;
+  $('#log').appendChild(d);
+  if(kind==='yr')compactLog();
+  $('#log').scrollTop=1e9;
+}
+/* 글자를 줄이기 위해 최근 2년만 펼치고, 지난 해는 연도 줄을 눌러야 펼쳐진다 */
+function compactLog(){
+  const ch=[...$('#log').children],yi=[];ch.forEach((n,i)=>{if(n.classList.contains('yr'))yi.push(i)});
+  const keep=yi.length>=2?yi[yi.length-2]:0;
+  let cur=null,cnt=0;
+  ch.forEach((n,i)=>{
+    if(n.classList.contains('yr')){if(cur){const c=cur.querySelector('.cnt');if(c)c.remove();if(cnt&&cur.classList.contains('old'))cur.insertAdjacentHTML('beforeend','<span class="cnt">+'+cnt+'</span>')}cur=n;cnt=0;n.classList.toggle('old',false)}
+    else{cnt++;n.classList.toggle('old',i<keep)}
+  });
+  if(cur){const c=cur.querySelector('.cnt');if(c)c.remove()}
 }
 function log(t,cls){
   if(SIM)return;
@@ -453,6 +480,24 @@ function ask(ch,cont){
   box.style.display='block';
   box.innerHTML=`<h3>${T(ch.title)}</h3><p>${T(ch.text)}</p><div class="opts"></div>`;
   const wrap=box.querySelector('.opts');
+  if(ch.other){ // '기타'는 아무 효과 없이 지나가며, 어떤 선택을 원했는지만 기록한다(데이터 수집)
+    const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`<b>${T('✍ 기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 효과 없음')}</small>`;
+    ob.onclick=()=>{
+      ob.style.display='none';
+      const row=document.createElement('div');row.className='other';
+      row.innerHTML=`<input maxlength="60" placeholder="${T('하고 싶은 선택을 적어 주세요 (최대 60자)')}"><button class="pri">${T('확인')}</button>`;
+      wrap.appendChild(row);const inp=row.querySelector('input');inp.focus();
+      const go=()=>{
+        const v=(typeof inp.value==='string'?inp.value:'').trim().slice(0,60);if(!v)return;
+        meta.others=(meta.others||[]).concat([{t:v,q:ch.title,age:L.age,y:L.year,c:L.country}]).slice(-100);save();
+        L.pending=false;box.style.display='none';
+        const esc=v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        log(T('✍ “{t}”(이)라고 마음먹었지만, 현실은 그대로였다.',{t:esc}),'mut');render();cont();
+      };
+      row.querySelector('button').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
+    };
+    wrap.appendChild(ob);
+  }
   ch.opts.forEach(o=>{
     const b=document.createElement('button');b.className='opt';
     b.innerHTML=`<b>${T(o.label)}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}`;
@@ -708,7 +753,7 @@ function familyEvent(next){
     if(sb.gap<0&&a===-sb.gap){L.fam-=.25;log(T('👶 {r}이(가) 태어났다! 식구가 늘어 살림이 조금 빠듯해졌다.',{r}),'mut');return next()}
     if(sb.gap<0&&sa===19&&adult){
       const m=.3;
-      return ask({title:T('🎓 {r}이(가) 대학에 들어갔다',{r}),text:'가족 모두가 기뻐한다. 학비를 조금 보태 줄까?',opts:[
+      return ask({other:1,title:T('🎓 {r}이(가) 대학에 들어갔다',{r}),text:'가족 모두가 기뻐한다. 학비를 조금 보태 줄까?',opts:[
         {label:'학비를 보태 준다',desc:T('인맥 +0.2 · 비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;L.stats.con=clamp(L.stats.con+.2,0,10);log(T('🎓 {r}의 학비를 보태 주었다. ({c})',{r,c:A(m)}),'good')}},
         {label:'마음으로 응원한다',desc:'비용 없음',fn(){log(T('{r}을(를) 응원해 주었다.',{r}),'mut')}}]},next);
     }
@@ -724,7 +769,7 @@ function familyEvent(next){
   if(ev==='hurt'){
     const m=rnd(.15,.5);
     if(!adult){L.fam-=m;log(T('🩹 부모님이 다치셨다. 치료비로 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
-    return ask({title:'🚑 부모님이 다치셨다',text:T('입원과 치료로 큰 비용이 든다. 치료비 {c}가 필요하다.',{c:A(m)}),opts:[
+    return ask({other:1,title:'🚑 부모님이 다치셨다',text:T('입원과 치료로 큰 비용이 든다. 치료비 {c}가 필요하다.',{c:A(m)}),opts:[
       {label:'치료비를 보탠다',desc:T('비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;log(T('🚑 부모님의 치료비를 보탰다. ({c})',{c:A(m)}),'bad')}},
       {label:'형편이 안 된다',desc:'비용 없음',fn(){log('부모님께 죄송한 마음뿐이었다.','mut')}}]},next);
   }
@@ -737,7 +782,7 @@ function familyEvent(next){
     const m=rnd(1,4);
     if(!adult){L.fam-=m;log(T('📉 부모님이 사업에 실패했다. 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
     const loan=.5*med;
-    return ask({title:'📉 부모님의 사업이 망했다',text:'부모님이 사업에 실패해 빚을 졌다. 도움을 청하셨다.',opts:[
+    return ask({other:1,title:'📉 부모님의 사업이 망했다',text:'부모님이 사업에 실패해 빚을 졌다. 도움을 청하셨다.',opts:[
       {label:'돈을 빌려 드린다',desc:T('비용 {c} · 돌려받을지는 알 수 없다',{c:A(.5)}),dis:L.savings-loan<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=loan;L.loans.push({amt:loan,due:a+4});log(T('💸 부모님께 {c}을(를) 빌려 드렸다.',{c:A(.5)}),'bad')}},
       {label:'거절한다',desc:'내 돈을 지킨다',fn(){L.stats.con=clamp(L.stats.con-.2,0,10);log('도와드리지 못했다. 마음이 무겁다.','mut')}}]},next);
   }
@@ -745,13 +790,13 @@ function familyEvent(next){
   if(ev==='raise'){const m=rnd(.2,.8);L.fam+=m;log(T('📈 부모님의 월급이 올랐다. 집안 재산이 {a} 늘었다.',{a:A(m)}),'good');return next()}
   if(ev==='sibloan'){
     const sb=pick(sibs),r=T(relName(sb)),loan=.3*med;
-    return ask({title:T('💬 {r}이(가) 돈을 빌려 달라고 한다',{r}),text:'사정이 급해 보인다. 어떻게 할까?',opts:[
+    return ask({other:1,title:T('💬 {r}이(가) 돈을 빌려 달라고 한다',{r}),text:'사정이 급해 보인다. 어떻게 할까?',opts:[
       {label:'빌려준다',desc:T('비용 {c} · 돌려받을지는 알 수 없다',{c:A(.3)}),fn(){L.savings-=loan;L.loans.push({amt:loan,due:a+3});log(T('💸 {r}에게 {c}을(를) 빌려주었다.',{r,c:A(.3)}),'bad')}},
       {label:'거절한다',desc:'내 돈을 지킨다',fn(){log(T('{r}의 부탁을 거절했다.',{r}),'mut')}}]},next);
   }
   // support: 부모님 용돈 (부모 형편이 어려운 경우가 많다)
   const m=.15;
-  return ask({title:'🎁 부모님께 용돈을 드릴까?',text:'부모님이 나이 들어 가신다. 용돈을 드리면 마음이 편해진다.',opts:[
+  return ask({other:1,title:'🎁 부모님께 용돈을 드릴까?',text:'부모님이 나이 들어 가신다. 용돈을 드리면 마음이 편해진다.',opts:[
     {label:'용돈을 드린다',desc:T('인맥 +0.1 · 비용 {c}',{c:A(m)}),dis:L.savings-m*med<-4*med?'빚을 더 질 수 없다':'',fn(){L.savings-=m*med;L.stats.con=clamp(L.stats.con+.1,0,10);log(T('🎁 부모님께 용돈을 드렸다. ({c})',{c:A(m)}),'good')}},
     {label:'이번에는 여유가 없다',desc:'비용 없음',fn(){log('이번에는 마음만 전했다.','mut')}}]},next);
 }
@@ -760,11 +805,12 @@ function sportsFan(next){
   const title=L.sportNow;L.sportNow=null;
   if(!title)return next();
   const med=median(L.country,L.year),cost=.06*med,S=L.stats;
-  return ask({title:T('🏟 {t}',{t:T(title)}),text:T('{t}이(가) 열린 해다. 어떻게 즐길까?',{t:T(title)}),opts:[
+  return ask({other:1,title:T('🏟 {t}',{t:T(title)}),text:T('{t}이(가) 열린 해다. 어떻게 즐길까?',{t:T(title)}),opts:[
     {label:'경기장에 직접 간다',desc:T('인맥 +0.3 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 갈 수 없다':'',fn(){
       L.savings-=cost;S.con=clamp(S.con+.3,0,10);log(T('🏟 {t}: 경기장에서 직접 열기를 느꼈다.',{t:T(title)}),'good')}},
     {label:'친구들과 모여 응원한다',desc:'인맥 +0.15 · 비용 거의 없음',fn(){
       S.con=clamp(S.con+.15,0,10);log(T('📺 친구들과 {t}을(를) 함께 응원했다.',{t:T(title)}),'good')}},
+    {label:'자원봉사로 참여한다',desc:'인맥 +0.25 · 비용 없음',dis:L.age<16?'너무 어려서 참여할 수 없다':'',fn(){S.con=clamp(S.con+.25,0,10);log(T('🙌 {t}에 자원봉사자로 참여했다.',{t:T(title)}),'good')}},
     {label:'관심 없다',desc:'평소처럼 지낸다',fn(){log(T('{t}에는 별 관심이 없었다.',{t:T(title)}),'mut')}}]},next);
 }
 /* 주식: 26·33·41·49세에 저축이 있으면 투자 기회가 온다. 수익은 저축에만 반영(목표 소득에는 포함되지 않음).
@@ -780,9 +826,10 @@ function invest(next){
   if(L.savings<.5*med)return next();
   const a1=.3*L.savings,a2=.5*L.savings;
   const put=(amt,mu,sd,msg)=>{L.savings-=amt;L.stock=(L.stock||0)+amt;L.stockMu=Math.max(L.stockMu||0,mu);L.stockSd=Math.max(L.stockSd||0,sd);log(T(msg,{a:fmt(L.country,amt)}),'mut')};
-  return ask({title:T('📊 주식 투자'),text:T('모아 둔 저축이 있다. 주식에 투자해 볼까? (수익과 손실은 모두 저축에만 반영된다)'),opts:[
+  return ask({other:1,title:T('📊 주식 투자'),text:T('모아 둔 저축이 있다. 주식에 투자해 볼까? (수익과 손실은 모두 저축에만 반영된다)'),opts:[
     {label:'분산 투자 (지수 펀드)',desc:T('저축의 30% ({a}) · 기대수익은 낮지만 안정적',{a:fmt(L.country,a1)}),fn(){put(a1,.07,.16,'📊 지수 펀드에 {a}를 나눠 투자했다.')}},
     {label:'종목 몰빵·테마주',desc:T('저축의 50% ({a}) · 대박도 쪽박도 가능',{a:fmt(L.country,a2)}),fn(){put(a2,.09,.38,'📊 유망하다는 종목에 {a}를 몰아 넣었다.')}},
+    {label:'예·적금에 넣는다',desc:'원금 보장 · 이자 약 3%',fn(){const g=.03*Math.max(0,L.savings);L.savings+=g;log(T('🏦 예·적금으로 안전하게 이자 {a}를 받았다.',{a:fmt(L.country,g)}),'mut')}},
     {label:'투자하지 않는다',desc:'저축을 그대로 둔다',fn(){log('투자는 하지 않기로 했다.','mut')}}]},next);
 }
 const LOTS={KR:['로또 6/45','연금복권 720+'],US:['파워볼','분할 지급 복권'],JP:['로또7','분할 지급 복권'],DE:['로또 6aus49','분할 지급 복권'],IN:['주 복권','분할 지급 복권'],BR:['메가세나','분할 지급 복권']};
@@ -790,6 +837,27 @@ function lottery(next){
   if(L.age<19||L.age>=80||Math.random()>=.1)return next();
   const med=median(L.country,L.year),isAnn=Math.random()<.35,name=LOTS[L.country][isAnn?1:0];
   const cost=(isAnn?.02:.03)*med;
+  if(!SIM&&typeof setTimeout!=='undefined'&&typeof document.body!=='undefined'&&document.body.appendChild){
+    // 화면에 복권이 날아다닌다: 눌러서 사거나, 그냥 지나친다
+    L.pending=true;
+    const box=$('#choice'),broke=L.savings<-4*med;
+    box.style.display='block';
+    box.innerHTML=`<h3>${T('🎟 복권 판매점!')}</h3><p>${T('{n} 판매점 앞을 지나간다. 날아다니는 복권을 눌러 한 장 사 보자. (한 장에 {c})',{n:T(name),c:fmt(L.country,cost)})}${broke?'<br>'+T('빚이 너무 많아 살 수 없다'):''}</p><div class="opts"><button class="opt" id="ltSkip"><b>${T('그냥 지나친다')}</b></button></div>`;
+    const ic=document.createElement('button');ic.className='lt';ic.textContent=isAnn?'🎰':'🎟';ic.setAttribute('aria-label',T('복권'));
+    const W=Math.max(200,innerWidth-70),H=Math.max(200,innerHeight-70);
+    [0,1,2,3,4].forEach(i=>{ic.style.setProperty('--x'+i,Math.round(Math.random()*W)+'px');ic.style.setProperty('--y'+i,Math.round(Math.random()*H)+'px')});
+    document.body.appendChild(ic);
+    let fin=false;
+    const done=buy=>{
+      if(fin)return;fin=true;clearTimeout(tm);ic.remove();box.style.display='none';L.pending=false;
+      if(buy)buyTicket(isAnn,name,cost,med);else log('복권 가게를 그냥 지나쳤다.','mut');
+      render();next();
+    };
+    const tm=setTimeout(()=>done(false),6000);
+    ic.onclick=()=>done(!broke);
+    $('#ltSkip').onclick=()=>done(false);
+    render();return;
+  }
   return ask({title:'🎟 복권을 살까?',text:T('{n}을(를) 파는 가게 앞을 지나간다. 한 장에 {c}.',{n:T(name),c:fmt(L.country,cost)}),opts:[
     {label:'한 장 산다',desc:T('운에 맡겨 본다 · 비용 {c}',{c:fmt(L.country,cost)}),dis:L.savings<-4*med?'빚이 너무 많아 살 수 없다':'',fn(){buyTicket(isAnn,name,cost,med)}},
     {label:'사지 않는다',desc:'아무 일도 없다',fn(){}}]},next);
@@ -1025,7 +1093,7 @@ function startLife(){
 const GLOBE={KR:'🌏',JP:'🌏',IN:'🌏',US:'🌎',BR:'🌎',DE:'🌍'};
 let fxTimers=[];
 function fxClear(){fxTimers.forEach(x=>{clearTimeout(x);clearInterval(x)});fxTimers=[]}
-function fxClose(){fxClear();const f=$('#birthFx');f.style.display='none';f.innerHTML='';f.className='fx'}
+function fxClose(){fxClear();const f=$('#birthFx');f.style.display='none';f.innerHTML='';f.className='bfx'}
 function birthIntro(){
   if(SIM||typeof setTimeout==='undefined'||!L||!L.gender)return;
   const f=$('#birthFx'),co=COUNTRIES[L.country],tn=L.tier.n;
@@ -1033,13 +1101,13 @@ function birthIntro(){
   let stars='';for(let i=0;i<70;i++)stars+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2).toFixed(2)}s"></i>`;
   const tier={'하위 계층':['tier-low','⛈ 어려운 형편에서 태어났다. 시작이 쉽지 않을 것이다.','💧'],'중간 계층':['tier-mid','🌤 평범한 가정에서 태어났다.',''],
     '중상 계층':['tier-up','✨ 여유 있는 가정에서 태어났다.','✨'],'상위 계층':['tier-top','💰 부유한 가정에서 태어났다! 모두가 환호한다.','💵']}[tn];
-  fxClear();f.className='fx';f.style.display='flex';
+  fxClear();f.className='bfx';f.style.display='flex';
   f.innerHTML=`<div class="stars">${stars}</div><div class="fxbox"><div class="globe" id="fxGlobe">🌍</div><div class="fxmsg">${T('우주에서 지구로…')}</div></div><button class="fxskip" id="fxSkip">${T('건너뛰기 ▶')}</button>`;
   const reveal=()=>{
     fxClear();
     let rain='';
     if(tier[2]){const em=tn==='상위 계층'?['💵','💲','💰','🎉']:[tier[2]];for(let i=0;i<30;i++)rain+=`<span style="left:${(Math.random()*100).toFixed(1)}%;animation-duration:${(2+Math.random()*3).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s">${pick(em)}</span>`}
-    f.className='fx '+tier[0];
+    f.className='bfx '+tier[0];
     f.innerHTML=`<div class="stars">${stars}</div>${tn==='하위 계층'?'<div class="bolt"></div>':''}<div class="rain">${rain}</div>
       <div class="reveal"><div class="flag">${co.flag}</div><h2>${T(co.name)} · ${T('{b}년',{b:L.birth})}</h2>
       <p>${T(L.gender==='F'?'여자아이로 태어났다':'남자아이로 태어났다')}</p>
@@ -1109,6 +1177,12 @@ $('#langSel').onchange=e=>{
 try{applyI18n()}catch(e){}
 $('#btnReborn').onclick=()=>show('home');
 $('#btnHelp').onclick=showHowto;
+$('#logToggle').onclick=()=>{const l=$('#log');l.classList.toggle('all');$('#logToggle').textContent=T(l.classList.contains('all')?'기록 접기':'전체 기록 보기');l.scrollTop=1e9};
+$('#log').addEventListener('click',e=>{
+  const n=e.target.closest('.yr,.ln');if(!n)return;
+  if(n.classList.contains('yr')){let x=n.nextElementSibling;while(x&&!x.classList.contains('yr')){if(x.classList.contains('old'))x.classList.toggle('open');x=x.nextElementSibling}}
+  else n.classList.toggle('krw'); // 줄을 누르면 원화 환산 표시
+});
 try{if(typeof setTimeout!=='undefined'&&!store.get('jigu_intro'))showHowto()}catch(e){}
 $('#btnReset').onclick=()=>{if(confirm(T('저장된 환생 기록을 모두 지울까요?'))){meta=defMeta();save();renderHome()}};
 renderHome();

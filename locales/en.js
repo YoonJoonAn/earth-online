@@ -288,6 +288,27 @@ window.LOCALES.en = {
   '📉 주식이 {p}% 떨어졌다. (평가액 {a})': '📉 Stocks fell {p}%. (Value {a})',
   '주식 평가액': 'Stock value',
 
+  /* ---------- stage 2 UI ---------- */
+  '전체 기록 보기': 'Show full log',
+  '기록 접기': 'Collapse log',
+  '✍ 기타 (직접 입력)': '✍ Other (type your own)',
+  '하고 싶은 선택을 직접 적는다 · 효과 없음': 'Write what you would rather do · No effect',
+  '하고 싶은 선택을 적어 주세요 (최대 60자)': 'Write what you would like to do (max 60 chars)',
+  '확인': 'OK',
+  '✍ “{t}”(이)라고 마음먹었지만, 현실은 그대로였다.': '✍ You decided “{t}”, but reality stayed the same.',
+  '자원봉사로 참여한다': 'Volunteer',
+  '인맥 +0.25 · 비용 없음': 'Network +0.25 · No cost',
+  '너무 어려서 참여할 수 없다': 'Too young to take part',
+  '🙌 {t}에 자원봉사자로 참여했다.': '🙌 You volunteered at {t}.',
+  '예·적금에 넣는다': 'Put it in a savings account',
+  '원금 보장 · 이자 약 3%': 'Principal guaranteed · About 3% interest',
+  '🏦 예·적금으로 안전하게 이자 {a}를 받았다.': '🏦 Earned {a} in safe savings interest.',
+  '🎟 복권 판매점!': '🎟 Lottery shop!',
+  '{n} 판매점 앞을 지나간다. 날아다니는 복권을 눌러 한 장 사 보자. (한 장에 {c})': 'You pass a {n} shop. Tap the flying ticket to buy one. ({c} each)',
+  '그냥 지나친다': 'Walk past',
+  '복권': 'Lottery ticket',
+  '복권 가게를 그냥 지나쳤다.': 'You walked past the lottery shop.',
+
   /* ---------- birth / family (stage 1 of plan 2) ---------- */
   '일용직 노동자': 'Day laborer',
   '식당 종업원': 'Restaurant worker',
