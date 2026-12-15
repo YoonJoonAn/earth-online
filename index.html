@@ -628,6 +628,16 @@ function eventFx(){
   [f,t].forEach(x=>{x.classList.remove('on');void x.offsetWidth;x.classList.add('on')});
   setTimeout(()=>[f,t].forEach(x=>x.classList.remove('on')),1900);
 }
+/* 이모지가 없는 선택지에 키워드(라벨→설명 순)로 아이콘을 붙인다. 표시 전용이며 게임 로직과 무관 */
+const OPT_ICONS=[[/치료|검진|요양|병원/,'🩺'],[/휴직|쉰다|쉬|집에서|여유/,'🛋'],[/운동|야외|컨디션/,'🏃'],[/예술|창작|예체능/,'🎨'],[/책|독학|공부|학원|학비|대학|진학|유학|학교/,'📚'],[/친구|어울|응원|모여|참석|축의|가족|맞이/,'🤝'],[/자원봉사/,'🙌'],[/경기장/,'🏟'],[/먼 나라|떠난다|다녀온다|여행/,'✈'],[/한 장|복권/,'🎟'],[/예·적금|적금/,'🏦'],[/분산|지수|펀드/,'📊'],[/몰빵|테마주|투자|빌려|돈을|용돈|치료비|보탠/,'💰'],[/창업/,'🚀'],[/부업/,'🛠'],[/이직|취업|일을|일과|커리어|본업|경력/,'💼'],[/결혼|비혼/,'💍'],[/아이|자녀/,'👶'],[/거절|사지 않|하지 못|못한다|안 된다|관심 없|투자하지|미룬다|지나간다/,'🚫'],[/쏟아붓|제대로|참고|버틴다/,'🔥'],[/알아본다|호기심|다양한/,'🔍']];
+const OPT_STAT=[[/지능/,'🧠'],[/건강/,'💪'],[/인맥/,'🤝'],[/운 /,'🍀'],[/원금|저축|돈|비용/,'💰']];
+function optIcon(label,desc){
+  const a=String(label||''),d=String(desc||'');
+  for(const [r,i] of OPT_ICONS)if(r.test(a))return i;
+  for(const [r,i] of OPT_STAT)if(r.test(d))return i;
+  for(const [r,i] of OPT_ICONS)if(r.test(d))return i;
+  return '🔹';
+}
 function ask(ch,cont){
   if(SIM){
     const ok=ch.opts.filter(o=>!o.dis);const o=(window.__policy&&window.__policy(ch,ok))||pick(ok);
@@ -658,7 +668,7 @@ function ask(ch,cont){
   }
   ch.opts.forEach(o=>{
     const b=document.createElement('button');b.className='opt';
-    const lb=T(o.label),m=lb.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+    const lb0=T(o.label),lb=/^\p{Extended_Pictographic}/u.test(lb0)?lb0:optIcon(o.label,o.desc)+' '+lb0,m=lb.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
     b.innerHTML=`${m?`<span class="oi">${m[1]}</span>`:''}<span class="ot"><b>${m?lb.slice(m[0].length):lb}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}</span>`;
     if(o.dis)b.disabled=true;
     b.onclick=()=>{
