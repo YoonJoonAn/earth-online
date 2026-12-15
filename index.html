@@ -125,6 +125,13 @@ footer{color:var(--mut)}
 .opt:active:not(:disabled){transform:none}
 .opt:disabled{opacity:.55;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.opt:hover:not(:disabled){transform:none}}
+/* 선택 직전 요약 카드(모바일) */
+#sumCard{padding:12px 14px;border:1px solid var(--line);background:#fbfdfc}
+#sumCard .sum{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+#sumCard .avatar.sm{width:42px;height:42px;font-size:24px;flex:none}
+#sumCard .sumrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:13px}
+#sumCard small.fx{display:inline;margin-left:4px}
+#sumCard .sumst{gap:4px 12px;color:var(--mut)}#sumCard .sumst b{color:var(--tx)}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -243,6 +250,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     </div>
     <div>
       <div class="card"><div class="logbar"><h2 data-i>인생 기록</h2><button id="logToggle" data-i>전체 기록 보기</button></div><div id="log"></div></div>
+      <div class="card" id="sumCard" style="display:none"></div>
       <div class="card" id="choice" style="display:none"></div>
       <div class="row">
         <button class="pri" id="btnNext" data-i>다음 해 ▶</button>
@@ -1248,7 +1256,22 @@ function renderStage(){
     .concat(L.job&&!L.retired?[`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:T(JOBS[L.job].n),n:L.exp})}</span>`]:[])
     .concat(L.gender&&a<19?[`<span class="chip">${T('👪 부모님: {j}',{j:T(L.parentJob)})}</span>`]:[]).join('');
   const tl=STAGES.map((x,i)=>`<div class="${i<idx?'done':i===idx?'cur':''}"><i></i>${T(x.n)}<br>${x.r}</div>`).join('');
+  window._sum={face,fam};
   $('#stageBox').innerHTML=`<div class="stg"><div class="avatar">${face}</div><div><div class="stgname">${T(st.n)}</div><div class="note">${T('{a}세',{a})} · ${stageLabel()}</div><div class="fam">${fam}</div></div></div><div class="tl">${tl}</div>`;
+}
+/* 선택 직전 요약 카드: 좁은 화면(모바일)에서 현재 상태 패널이 멀리 있어 선택이 어렵다는 피드백 반영 */
+function renderSum(){
+  const el=$('#sumCard');if(!el)return;
+  const narrow=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
+  if(!(L.pending&&narrow)||!window._sum){el.style.display='none';return}
+  const S=L.stats,co=COUNTRIES[L.country],minor=L.age<19&&typeof L.fam==='number';
+  const money=minor?fmt(L.country,L.fam*median(L.country,L.year)):fmt(L.country,L.savings);
+  const neg=minor?L.fam<0:L.savings<0;
+  const job=L.job&&!L.retired?`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:T(JOBS[L.job].n),n:L.exp})}</span>`:`<span class="chip">${stageLabel()}</span>`;
+  el.innerHTML=`<div class="sum"><div class="avatar sm">${window._sum.face}</div><div><b>${T('{a}세',{a:L.age})} · ${co.flag} ${T(co.name)} · ${T('{y}년',{y:L.year})}</b><div class="sumrow">${job}</div></div></div>
+   <div class="sumrow">${window._sum.fam}</div>
+   <div class="sumrow sumst"><span>${T(minor?'집안 재산':'저축/빚')} <b style="color:${neg?'var(--red)':'inherit'}">${money}</b></span>${['int','hp','con','luck','wealth'].map(k=>`<span>${T(STATK[k])} <b>${S[k].toFixed(1)}</b></span>`).join('')}</div>`;
+  el.style.display='block';
 }
 function render(){
   if(SIM||!L)return;
@@ -1270,6 +1293,7 @@ function render(){
    ${L.stock>0?`<div class="kv"><span>${T('주식 평가액')}</span><b>${fmt(L.country,L.stock)}</b></div>`:''}
    <div style="margin-top:8px">${bars}</div>
    <div class="note" style="margin-top:6px">${T('특성:')} ${L.traits.length?L.traits.map(i=>T(TRAITS[i].n)).join(', '):T('없음')}</div>`;
+  renderSum();
   $('#btnNext').disabled=L.pending||L.ended;
   // 스파크라인
   const pts=L.hist.map((r,i)=>r==null?null:[i,Math.min(r,1.6)]).filter(Boolean);

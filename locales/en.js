@@ -152,6 +152,7 @@ window.LOCALES.en = {
   /* ---------- time / numbers ---------- */
   '{y}년 · {a}세': '{y} · Age {a}',
   '{a}세': 'Age {a}',
+  '{y}년': '{y}',
   '{y}년 ({a}세)': '{y} (Age {a})',
   '{n}회': '{n}',
   '중위소득 ×{n}': 'Median income ×{n}',
