@@ -32,5 +32,11 @@ drop policy if exists "presence admin read" on public.presence_log;
 create policy "presence admin read" on public.presence_log for select
   using (exists (select 1 from public.admins a where a.user_id = auth.uid()));
 
--- 3) 관리자 등록: 아래 이메일을 본인 구글 계정으로 바꿔 한 번만 실행 (코드/저장소에는 이메일을 남기지 않는다)
+-- 3) 테이블 접근 권한(GRANT): 최근 Supabase는 새 테이블에 로그인 사용자 권한을 자동 부여하지 않아 없으면 403이 난다.
+--    누가 어떤 행을 읽고 쓰는지는 위 RLS 정책이 계속 서버에서 강제한다.
+grant usage on schema public to authenticated;
+grant select on public.admins to authenticated;
+grant select, insert, update, delete on public.presence_log to authenticated;
+
+-- 4) 관리자 등록: 아래 이메일을 본인 구글 계정으로 바꿔 한 번만 실행 (코드/저장소에는 이메일을 남기지 않는다)
 -- insert into public.admins (user_id) select id from auth.users where email = '관리자@example.com' on conflict do nothing;
