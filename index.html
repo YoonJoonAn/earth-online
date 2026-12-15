@@ -1245,6 +1245,7 @@ function renderStage(){
   const fam=[`<span class="chip ${L.married?'on':''}">${L.married?T('💍 기혼 ({a}세 결혼)',{a:L.marryAge}):L.single?T('🧍 비혼'):a>=19?T('🧍 미혼'):T('🏠 부모님과 함께')}</span>`]
     .concat(kids.map(k=>`<span class="chip on">${kidIcon(k)} ${T('자녀 {k}세',{k})}</span>`))
     .concat(L.gender?[`<span class="chip">${(L.sibs||[]).length?T('👫 형제자매 {n}명 · {o}',{n:(L.sibs||[]).length,o:T(ORD[L.order-1])}):T('👤 외동')}</span>`]:[])
+    .concat(L.job&&!L.retired?[`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:T(JOBS[L.job].n),n:L.exp})}</span>`]:[])
     .concat(L.gender&&a<19?[`<span class="chip">${T('👪 부모님: {j}',{j:T(L.parentJob)})}</span>`]:[]).join('');
   const tl=STAGES.map((x,i)=>`<div class="${i<idx?'done':i===idx?'cur':''}"><i></i>${T(x.n)}<br>${x.r}</div>`).join('');
   $('#stageBox').innerHTML=`<div class="stg"><div class="avatar">${face}</div><div><div class="stgname">${T(st.n)}</div><div class="note">${T('{a}세',{a})} · ${stageLabel()}</div><div class="fam">${fam}</div></div></div><div class="tl">${tl}</div>`;
@@ -1260,6 +1261,7 @@ function render(){
    ${L.gender?`<div class="kv"><span>${T('성별')}</span><b>${T(L.gender==='F'?'여성':'남성')}</b></div>`:''}
    <div class="kv"><span>${T('부모')}</span><b>${T(L.tier.n)}${L.parentJob?' · '+T(L.parentJob):''}</b></div>
    ${L.age<19&&typeof L.fam==='number'?`<div class="kv"><span>${T('집안 재산')}</span><b style="color:${L.fam<0?'var(--red)':'inherit'}">${fmt(L.country,L.fam*median(L.country,L.year))}</b></div>`:''}
+   ${L.job?`<div class="kv"><span>${T('직업')}</span><b>💼 ${T(JOBS[L.job].n)}</b></div>`:''}
    <div class="kv"><span>${T('상태')}</span><b>${stageLabel()}${L.job?T(' (경력 {n}년)',{n:L.exp}):''}</b></div>
    <div class="kv"><span>${T('가족')}</span><b>${L.married?T('기혼'):L.single?T('비혼'):T('미혼')}${kidsN()?T(' · 자녀 {n}명',{n:kidsN()}):''}</b></div>
    <div class="kv"><span>${T('올해 소득')}</span><b>${L.job&&!L.retired?fmt(L.country,L.income):'-'}</b></div>

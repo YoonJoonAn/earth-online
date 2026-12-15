@@ -708,6 +708,8 @@ window.LOCALES.en = {
 
   /* ---------- status panel / codex / end screen ---------- */
   '나라': 'Country', '시기': 'Year', '부모': 'Parents', '상태': 'Status', '가족': 'Family',
+  '직업': 'Job',
+  '💼 {j} · 경력 {n}년': '💼 {j} · {n} yrs experience',
   ' (경력 {n}년)': ' ({n} yrs experience)',
   '올해 소득': 'Income this year', '목표 소득': 'Goal income', '저축/빚': 'Savings / Debt',
   '특성:': 'Traits:', '없음': 'None',
