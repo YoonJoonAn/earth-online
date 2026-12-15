@@ -1,5 +1,5 @@
 // 서비스 워커: 정적 파일은 캐시해서 오프라인에서도 열리게 하고, 서버 통신(Supabase)은 항상 네트워크로 보낸다.
-const CACHE = 'earth-online-v14';
+const CACHE = 'earth-online-v15';
 const ASSETS = ['./', 'index.html', 'config.js', 'cloud.js', 'locales/en.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

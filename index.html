@@ -150,6 +150,7 @@ footer{color:var(--mut)}
 @keyframes gsp{50%{transform:scale(1.5) rotate(20deg);opacity:.5}}
 @media(prefers-reduced-motion:reduce){.gp,.gp.win{animation:gpout .3s ease-in 2.4s forwards}.gp i{animation:none}}
 table.admt{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.admt th,.admt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.admt th{color:var(--mut);font-weight:600}
+#patchBox details{padding:4px 0}#patchBox summary{cursor:pointer;font-size:14px}#patchBox ul{margin:6px 0 4px;padding-left:20px;font-size:13px;color:var(--mut);line-height:1.6}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -250,6 +251,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="row"><button class="pri" id="btnContinue" style="display:none" data-i>▶ 이어하기</button><select id="ctSel" title="대륙"></select><button class="pri" id="btnStart" data-i>🌱 인생 시작</button><button id="btnReset" data-i>저장 초기화</button></div>
     </div>
   </div>
+  <div class="card" id="patchBox"></div>
   <div class="card"><h2 data-i>시작 스탯 보너스 (같은 항목은 올릴수록 비싸집니다)</h2><div class="shop" id="hShop"></div></div>
   <div class="card"><h2><span data-i>특성 (슬롯 3개) —</span> <span id="hSlots"></span></h2><div class="shop" id="hTraits"></div></div>
   <div class="grid2" style="grid-template-columns:1fr 1fr">
@@ -1353,7 +1355,27 @@ function render(){
 /* ========== 화면 전환/홈 ========== */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='home')renderHome()}
 const statCost=lv=>40+35*lv;
+/* 패치내역: 플레이어에게 중요한 변경만 요약한다(내부 작업·운영 도구는 넣지 않는다). 새 패치는 맨 앞에 추가 */
+const PATCHES=[
+  {d:'2026-12-15',t:'선택이 더 쉬워졌어요',items:[
+    '🃏 선택지가 아이콘 카드로 바뀌었어요',
+    '📌 모바일: 선택 직전에 내 상태 요약 카드가 나와요',
+    '🎟 복권 같은 깜짝 이벤트 결과가 화면 중앙에 ±금액으로 크게 나와요',
+    '✍ "기타(직접 입력)"는 맨 끝으로 이동했고, 적은 내용에 따라 작은 효과가 생겨요',
+    '💼 내 직업·경력과 직업별 아바타가 잘 보여요']},
+  {d:'2026-12-14',t:'태어남과 세계가 풍성해졌어요',items:[
+    '🌍 우주에서 지구로 내려오는 탄생 연출, 성별·형제·부모 직업',
+    '👪 가족 이벤트(부모 건강, 형제 대학·창업·대출 등)',
+    '🗺 15개국과 대륙 선택, 2000~2026년 실제 사건',
+    '🏅 올림픽·월드컵과 국가대표 발탁, 접속자 수·같은 직업 응원',
+    '🎨 지구 색 디자인, 게임 방법 안내, 로고를 누르면 홈']}];
+function renderPatch(){
+  const b=$('#patchBox');if(!b)return;
+  const one=(p,open)=>`<details${open?' open':''}><summary><b>${p.d}</b> · ${T(p.t)}</summary><ul>${p.items.map(i=>`<li>${T(i)}</li>`).join('')}</ul></details>`;
+  b.innerHTML=`<h2>${T('📢 패치내역')}</h2>`+PATCHES.map((p,i)=>one(p,i===0)).join('');
+}
 function renderHome(){
+  renderPatch();
   { const cur=store.get('jigu_ct')||'any';
     $('#ctSel').innerHTML=Object.entries(CTN).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>🌍 ${T(v)}</option>`).join('');
     $('#ctSel').title=T('태어날 대륙'); }
