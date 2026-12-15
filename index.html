@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1419">
+<meta name="theme-color" content="#0d5c8c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="지구온라인">
@@ -12,9 +12,9 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>지구온라인 프로토타입 v0.1</title>
 <style>
-:root{--bg:#0f1419;--panel:#171e26;--panel2:#1e2731;--line:#2a3542;--tx:#e6edf3;--mut:#8b9aab;--acc:#3dd6c3;--gold:#f2b84b;--red:#ff6b6b;--grn:#6bdc8c;--blu:#6ab0ff}
+:root{--bg:#eef5f3;--panel:#ffffff;--panel2:#f1f6f5;--line:#dbe5e2;--tx:#1b2a31;--mut:#5d7078;--acc:#1a73b8;--acc2:#2e8b57;--gold:#b26a00;--red:#c5392f;--grn:#23774a;--blu:#1a73b8;--shadow:0 1px 2px rgba(20,60,70,.08),0 3px 10px rgba(20,60,70,.07)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;line-height:1.5}
+body{margin:0;background:linear-gradient(180deg,#dcecf4 0,var(--bg) 260px) no-repeat,var(--bg);color:var(--tx);font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;line-height:1.5}
 header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:20px;letter-spacing:.5px}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--acc);border:1px solid var(--line)}
@@ -76,6 +76,44 @@ small.fx{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 svg{display:block;width:100%;height:70px;background:var(--panel2);border-radius:8px}
 footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color:var(--mut)}
 html{-webkit-text-size-adjust:100%}
+/* ===== 디자인 레이어: 구글 Material 3 / 메타 스타일의 밝고 둥근 UI + 지구 색(바다·숲·대지) ===== */
+header{background:linear-gradient(120deg,#0d5c8c 0%,#17859b 55%,#2e8b57 100%);color:#fff;border:0;box-shadow:0 2px 10px rgba(13,92,140,.25)}
+header h1{color:#fff;font-weight:700;white-space:nowrap}
+header .note,header .hint{color:rgba(255,255,255,.85)}
+header .badge{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
+header button,header select{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45)}
+header button:hover:not(:disabled){background:rgba(255,255,255,.28);border-color:#fff;box-shadow:none}
+header button.pri{background:#fff;color:#0d5c8c;border-color:#fff}
+header button.pri:hover:not(:disabled){background:#eaf4fb}
+header option{color:#1b2a31;background:#fff}
+.card{border-radius:16px;box-shadow:var(--shadow)}
+.card h2{color:var(--tx);font-size:15px;font-weight:700}
+button,select{border-radius:999px;transition:background .15s,box-shadow .15s,border-color .15s}
+button{background:#e6f0f8;color:#0d5c8c;border:1px solid transparent;font-weight:500}
+button:hover:not(:disabled){background:#d6e7f4;border-color:transparent;box-shadow:var(--shadow)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(26,115,184,.4);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
+button.pri:hover:not(:disabled){background:#155f99}
+select{background:#fff;color:var(--tx);border:1px solid var(--line);padding:8px 12px;font:inherit}
+.opt{border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--tx);font-weight:400}
+.opt:hover:not(:disabled){background:#f2f9ff;border-color:var(--acc)}
+.opt b{color:var(--tx)}
+#choice{border:2px solid var(--acc);background:linear-gradient(180deg,#f3f9ff,#fff)}
+#choice h3{color:var(--acc)}
+.bar{background:#dfe9e6}
+.bar i{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#log{background:#f6faf9;border:1px solid var(--line)}
+.avatar{background:#e8f3fb}
+.stgname{color:var(--acc)}
+.chip{background:#fff}
+.chip.on{color:var(--acc2);border-color:var(--acc2);background:#eaf6ef}
+.tl div.done i{background:#8ccaa6}
+.item{background:#fff}
+.item.eq{border-color:var(--acc);background:#f2f9ff}
+.other input{background:#fff}
+.modal{background:rgba(10,35,50,.55)}
+.modal .box{border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+footer{color:var(--mut)}
 body{padding-bottom:env(safe-area-inset-bottom)}
 #cloudBox{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .stg{display:flex;gap:14px;align-items:center}
@@ -121,7 +159,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .modal li{margin:8px 0;line-height:1.55;font-size:14px}
 .modal ul{padding-left:18px;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){.bfx *,.bfx{animation:none!important;transition:none!important}}
-#langSel{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+#langSel{padding:6px 12px;font:inherit}
 @media(max-width:600px){
   header{flex-wrap:wrap;padding:10px 12px}
   header .hint{display:none}
@@ -304,6 +342,38 @@ const EVENTS=[
   {y:2000,c:'AU',dur:1,title:'시드니 올림픽',news:'시드니에서 올림픽이 열려 도시가 축제 분위기에 휩싸인다.',all:.01,job:{athlete:.08},sport:1},
   {y:2010,c:'ZA',dur:1,title:'남아공 월드컵',news:'아프리카 대륙에서 처음으로 월드컵이 열린다.',all:.01,job:{athlete:.08},sport:1},
   {y:2012,c:'GB',dur:1,title:'런던 올림픽',news:'런던에서 올림픽이 열려 도시가 활기를 띤다.',all:.01,job:{athlete:.08},sport:1},
+  // 2000~2026 세계 사건 (확신도 high만 반영, 효과 수치는 임시값)
+  {y:2001,c:'*',dur:2,title:'9·11 테러와 세계 경기 둔화',news:'미국 동시다발 테러 이후 항공·여행이 얼어붙고 증시가 흔들린다.',all:-0.03,cat:{fin:-0.04}},
+  {y:2002,c:['DE', 'FR'],dur:1,title:'유로화 현금 유통 시작',news:'유로 지폐와 동전이 유통되기 시작해 유럽 통화가 하나로 합쳐진다.',all:0.005},
+  {y:2003,c:['CN', 'KR', 'JP'],dur:1,title:'사스(SARS) 확산',news:'사스가 아시아를 덮쳐 여행과 외식이 급감한다.',all:-0.03,cat:{svc:-0.05}},
+  {y:2004,c:'*',dur:1,title:'아테네 올림픽',news:'올림픽이 발상지 아테네로 돌아와 열린다.',all:0,job:{athlete:0.05},sport:1},
+  {y:2004,c:'IN',dur:1,title:'인도양 쓰나미',news:'대규모 지진해일이 인도양 연안을 덮쳐 큰 피해가 난다.',all:-0.015},
+  {y:2005,c:'US',dur:1,title:'허리케인 카트리나',news:'허리케인이 뉴올리언스를 강타해 재건 수요가 생긴다.',all:-0.01,job:{craftsman:0.06}},
+  {y:2007,c:'*',dur:3,title:'스마트폰 시대 개막',news:'아이폰 출시를 계기로 스마트폰과 앱 시장이 폭발적으로 성장한다.',all:0,cat:{tech:0.04}},
+  {y:2008,c:'CN',dur:1,title:'쓰촨 대지진',news:'중국 쓰촨성에서 대지진이 일어나 큰 인명·재산 피해가 난다.',all:-0.005},
+  {y:2010,c:'*',dur:1,title:'밴쿠버 동계올림픽',news:'밴쿠버 동계올림픽에서 김연아가 피겨 금메달을 딴다.',all:0,job:{athlete:0.03}},
+  {y:2012,c:'KR',dur:1,title:'강남스타일 열풍',news:'한국 가수의 노래가 세계적으로 유행하며 한류가 주목받는다.',all:0.005,job:{entertainer:0.08}},
+  {y:2014,c:'KR',dur:1,title:'세월호 참사',news:'여객선 침몰 참사로 사회 전체가 큰 슬픔에 잠기고 소비가 위축된다.',all:-0.01},
+  {y:2015,c:'KR',dur:1,title:'메르스 유행',news:'중동호흡기증후군이 번져 외출과 관광이 줄어든다.',all:-0.02,cat:{svc:-0.04}},
+  {y:2015,c:'FR',dur:1,title:'파리 연쇄 테러',news:'파리 연쇄 테러로 관광과 외식이 위축된다.',all:-0.01,cat:{svc:-0.03}},
+  {y:2017,c:'*',dur:2,title:'비트코인 열풍',news:'비트코인 가격이 폭등해 암호화폐 투자 열기가 세계로 번진다.',all:0,job:{trader:0.15}},
+  {y:2018,c:['US', 'CN'],dur:3,title:'미중 무역전쟁',news:'미국과 중국이 서로 관세를 올리며 수출입 기업이 흔들린다.',all:-0.01},
+  {y:2018,c:'AR',dur:2,title:'아르헨티나 페소 위기',news:'페소 가치가 급락하고 IMF 구제금융을 받는다.',all:-0.07,cat:{fin:-0.06}},
+  {y:2018,c:'*',dur:1,title:'러시아 월드컵',news:'러시아에서 열린 월드컵에서 프랑스가 우승한다.',all:0,job:{athlete:0.04},sport:1},
+  {y:2018,c:'KR',dur:1,title:'평창 동계올림픽',news:'평창에서 동계올림픽이 열려 지역과 스포츠에 활기가 돈다.',all:0.005,job:{athlete:0.05}},
+  {y:2019,c:'AU',dur:2,title:'호주 대형 산불',news:'역대급 산불이 장기간 이어져 농업과 관광이 타격을 입는다.',all:-0.01},
+  {y:2021,c:'US',dur:1,title:'밈 주식 열풍',news:'개인 투자자들이 특정 종목을 몰려 사들여 월가가 흔들린다.',all:0,job:{trader:0.1}},
+  {y:2021,c:'*',dur:2,title:'글로벌 공급망 대란',news:'반도체와 물류 병목으로 물건값이 오르고 배송이 지연된다.',all:-0.015},
+  {y:2022,c:'*',dur:3,title:'우크라이나 전쟁',news:'러시아의 우크라이나 침공으로 에너지와 식량 가격이 치솟는다.',all:-0.02},
+  {y:2022,c:['DE', 'FR', 'GB'],dur:2,title:'유럽 에너지 위기',news:'가스 공급이 불안해지며 난방비와 물가가 급등한다.',all:-0.02},
+  {y:2022,c:'GB',dur:1,title:'영국 미니예산 쇼크',news:'감세안 발표로 파운드와 국채가 폭락한다.',all:-0.01,cat:{fin:-0.05}},
+  {y:2022,c:'JP',dur:1,title:'엔저 심화',news:'엔화 가치가 크게 떨어져 수입 물가가 오른다.',all:-0.01},
+  {y:2022,c:'EG',dur:2,title:'이집트 파운드 평가절하',news:'통화 가치가 크게 떨어져 물가가 급등한다.',all:-0.06},
+  {y:2022,c:'ZA',dur:2,title:'남아공 전력난',news:'잦은 순환 단전으로 기업과 가정이 큰 불편을 겪는다.',all:-0.03},
+  {y:2023,c:'US',dur:1,title:'미국 중소은행 줄도산',news:'실리콘밸리은행 등이 잇따라 무너져 금융 불안이 커진다.',all:-0.005,cat:{fin:-0.04}},
+  {y:2023,c:'NG',dur:2,title:'나이지리아 환율 단일화',news:'환율 제도 개편으로 통화 가치가 급락하고 물가가 오른다.',all:-0.06},
+  {y:2024,c:'JP',dur:1,title:'닛케이 사상 최고치',news:'일본 증시가 34년 만에 과거 최고치를 넘어선다.',all:0.005,job:{trader:0.08}},
+  {y:2024,c:'KR',dur:1,title:'비상계엄 사태',news:'12월 비상계엄 선포와 해제로 정치·경제 불확실성이 커진다.',all:-0.01},
   // 스포츠 대회 (sport:1 이면 구경 선택지가 나온다)
   {y:1984,c:'US',dur:1,title:'LA 올림픽',news:'로스앤젤레스 올림픽이 열려 흑자 대회로 기록된다.',all:.01,job:{athlete:.10},sport:1},
   {y:1994,c:'US',dur:1,title:'미국 월드컵',news:'미국에서 월드컵이 열려 축구 열기가 높아진다.',all:.005,job:{athlete:.08},sport:1},
