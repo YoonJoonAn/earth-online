@@ -11,10 +11,12 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>지구온라인 프로토타입 v0.1</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--bg:#eef5f3;--panel:#ffffff;--panel2:#f1f6f5;--line:#dbe5e2;--tx:#1b2a31;--mut:#5d7078;--acc:#1a73b8;--acc2:#2e8b57;--gold:#b26a00;--red:#c5392f;--grn:#23774a;--blu:#1a73b8;--shadow:0 1px 2px rgba(20,60,70,.08),0 3px 10px rgba(20,60,70,.07)}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,#dcecf4 0,var(--bg) 260px) no-repeat,var(--bg);color:var(--tx);font-family:Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;line-height:1.5}
+body{margin:0;background:linear-gradient(180deg,#dcecf4 0,var(--bg) 260px) no-repeat,var(--bg);color:var(--tx);font-family:Pretendard Variable,Pretendard,Roboto,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;font-size:15px;line-height:1.55;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:20px;letter-spacing:.5px}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--acc);border:1px solid var(--line)}
@@ -115,6 +117,26 @@ select{background:#fff;color:var(--tx);border:1px solid var(--line);padding:8px 
 .modal{background:rgba(10,35,50,.55)}
 .modal .box{border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 footer{color:var(--mut)}
+/* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
+button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
+button.pri{padding:8px 20px}
+.logbar button,.opt{min-height:0}
+.opt{white-space:normal;padding:12px 14px}
+header{flex-wrap:wrap;gap:8px 12px;padding:12px 20px}
+header h1{font-size:20px;line-height:1.2}
+header .badge{white-space:nowrap}
+header button,header select{min-height:34px;padding:5px 14px;font-size:13px}
+header .hint{font-size:12px;flex:0 1 auto;max-width:240px}
+#cloudBox{gap:8px 10px;flex-wrap:nowrap}
+#cloudBox .note,#online{white-space:nowrap;font-size:12px}
+#online{display:inline-flex;align-items:center}
+#cloudBox{margin-left:auto}
+h2,h3{letter-spacing:-.02em}
+#endBox .kv small.fx{display:inline;margin-left:4px}
+.card h2{font-size:16px}
+.big{letter-spacing:-.02em}
+@media(max-width:1250px){header .hint{display:none}}
+@media(max-width:600px){button,select{min-height:44px}header button,header select{min-height:36px}header{padding:10px 12px}#cloudBox{flex-wrap:wrap}}
 body{padding-bottom:env(safe-area-inset-bottom)}
 #cloudBox{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .stg{display:flex;gap:14px;align-items:center}
