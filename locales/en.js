@@ -172,7 +172,7 @@ window.LOCALES.en = {
   '✍ “{t}” — {s} +{d}': '✍ “{t}” — {s} +{d}',
   '선택이 더 쉬워졌어요': 'Choosing is easier now',
   '🃏 선택지가 아이콘 카드로 바뀌었어요': '🃏 Choices are now icon cards',
-  '📌 모바일: 선택 직전에 내 상태 요약 카드가 나와요': '📌 Mobile: a status summary card appears right before you choose',
+  '📌 선택 직전에 내 상태 요약 카드가 나와요': '📌 A status summary card appears right before you choose',
   '🎟 복권 같은 깜짝 이벤트 결과가 화면 중앙에 ±금액으로 크게 나와요': '🎟 Surprise-event results like the lottery pop up big in the center with ± amounts',
   '✍ "기타(직접 입력)"는 맨 끝으로 이동했고, 적은 내용에 따라 작은 효과가 생겨요': '✍ "Other (type your own)" moved to the end and now has a small effect based on what you write',
   '💼 내 직업·경력과 직업별 아바타가 잘 보여요': '💼 Your job, experience and job-based avatar are easier to see',
