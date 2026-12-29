@@ -654,11 +654,19 @@ function daily(group){
 const STAT_ORDER=['int','hp','con','luck','wealth'];
 const addStats=e=>{for(const k in e||{})L.stats[k]=clamp(L.stats[k]+e[k],0,10)};
 const effText=e=>STAT_ORDER.filter(k=>e&&e[k]).map(k=>`${T(STATK[k])} ${e[k]>0?'+':'−'}${Math.abs(e[k])}`);
+/* 자주 나오는 알림은 같은 문장이 이어지지 않게 차례로 돌려 쓴다 */
+const UP_JOB=['⬆ 승진했다! (직급 {l})','⬆ 능력을 인정받아 직급이 올랐다. (직급 {l})','⬆ 더 큰 일을 맡게 되었다. (직급 {l})','⬆ 새 명함이 나왔다. (직급 {l})','⬆ 동료들의 축하 속에 승급했다. (직급 {l})'];
+const UP_OWN=['⬆ 일이 한 단계 올라섰다. (실력 {l}단계)','⬆ 까다로운 일도 거뜬해졌다. (실력 {l}단계)','⬆ 찾는 사람이 눈에 띄게 늘었다. (실력 {l}단계)','⬆ 나만의 방식이 자리 잡았다. (실력 {l}단계)','⬆ 업계에서 이름이 오르내린다. (실력 {l}단계)'];
+const ST_UP=['📈 주식이 {p}% 올랐다. (평가액 {a})','📈 상승장을 탔다. +{p}% (평가액 {a})','📈 담아 둔 종목이 {p}% 뛰었다. (평가액 {a})','📈 증시에 훈풍이 불어 {p}% 늘었다. (평가액 {a})'];
+const ST_DOWN=['📉 주식이 {p}% 떨어졌다. (평가액 {a})','📉 하락장을 맞았다. −{p}% (평가액 {a})','📉 담아 둔 종목이 {p}% 빠졌다. (평가액 {a})','📉 증시가 얼어붙어 {p}% 줄었다. (평가액 {a})'];
+function cycle(list,key){const n=usedN('c_'+key);useUp('c_'+key);return list[n%list.length]}
 function eventFits(e){
   const a=L.age;
   if(a<e.a||a>e.b||usedN(e.id))return false;
   const work=L.job&&!L.retired;
   if(e.who==='')return true;
+  if(e.who.startsWith('c:'))return L.country===e.who.slice(2);
+  if(e.who.startsWith('j:'))return !!work&&L.job===e.who.slice(2);
   if(e.who==='job')return !!work;
   if(e.who==='student')return L.edu==='uni'&&a<=23;
   if(e.who==='married')return !!L.married;
@@ -666,11 +674,14 @@ function eventFits(e){
   return !!work&&JOBS[L.job].cat===e.who; // 직업 계열
 }
 function storyEvent(next){
-  if(!SY||L.age<4||Math.random()>=(L.age<19?.5:.42))return next();
+  if(!SY||L.age<4||Math.random()>=(L.age<19?.55:.48))return next();
   let pool=SY.EVENTS.filter(eventFits);
   // 지난 인생에서 못 본 이벤트를 먼저 보여 준다
   const fresh=pool.filter(e=>!(meta.seen.ev||{})[e.id]);
   if(fresh.length&&Math.random()<.75)pool=fresh;
+  // 나라·직업 전용 사건은 만날 기회가 적으므로 먼저 고른다
+  const own=pool.filter(e=>e.who.includes(':'));
+  if(own.length&&Math.random()<.45)pool=own;
   if(!pool.length)return next();
   const e=pick(pool);useUp(e.id);(meta.seen.ev=meta.seen.ev||{})[e.id]=1;
   const med=median(L.country,L.year),emo=T(e.title).split(' ')[0],money=m=>fmt(L.country,Math.abs(m)*med);
@@ -1187,7 +1198,7 @@ function stage2(){
   }else if(L.job){
     L.income=calcIncome();
     if(L.level<5&&Math.random()<(.06+.012*S.con)*(hasT('promo')?1.15:1)){
-      L.level++;log(T(L.biz||L.job==='founder'?'⬆ 일이 한 단계 올라섰다. (실력 {l}단계)':'⬆ 승진했다! (직급 {l})',{l:L.level}),'good');
+      L.level++;log(T(cycle(L.biz||L.job==='founder'?UP_OWN:UP_JOB,'up'),{l:L.level}),'good');
     }
     L.exp++;
   }else if(a<19){
@@ -1214,7 +1225,7 @@ function stage2(){
     if(a>=60){L.savings+=L.stock;log(T('💼 은퇴를 앞두고 주식을 정리했다. ({a})',{a:fmt(L.country,L.stock)}),'good');L.stock=0}
     else{
       const g=mktRet(),before=L.stock;L.stock*=1+g;
-      if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
+      if(Math.abs(g)>=.15)log(T(cycle(g>0?ST_UP:ST_DOWN,g>0?'su':'sd'),{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
     }
   }
   const rest=()=>migrateEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))));
@@ -1718,6 +1729,7 @@ const statCost=lv=>40+35*lv;
 /* 패치내역: 플레이어에게 중요한 변경만 요약한다(내부 작업·운영 도구는 넣지 않는다). 새 패치는 맨 앞에 추가 */
 const PATCHES=[
   {d:'2026-12-29',t:'다양한 사건, 세부 직업, 내 회사',items:[
+    '🌍 나라와 직업에 맞는 사건이 새로 생겼어요: 수능·카니발·응급 환자·새벽 장애 등',
     '🎲 어린 시절부터 노년까지 새 사건이 많이 늘었고, 같은 문장·사건의 반복이 크게 줄었어요',
     '🧑‍⚕️ 직업을 고른 뒤 세부 분야까지 골라요 (의사 → 치과·소아과 등)',
     '🏢 개업하거나 창업하면 회사 이름을 짓고, 평판이 쌓이면 소득이 커져 성공에 가까워져요']},
