@@ -163,9 +163,12 @@
 
   // 문구(한국어·영어) → 장면. 위에서부터 먼저 맞는 것을 쓴다. [정규식, 장면, 중요도]
   const RULES = [
-    [/🌱|태어났다|was born/i, 'birth', 90],
+    [/🌱|You were born/i, 'birth', 90],
+    [/암 진단|cancer/i, 'hospital', 86],
+    [/사업이 망|business (failed|went under|collapsed)/i, 'loss', 80],
     [/💍|결혼했|married/i, 'wedding', 90],
     [/👶|아이가 태어|baby|child was born/i, 'newborn', 85],
+    [/태어났다|was born/i, 'newborn', 84],
     [/💔|인연을 만나지|didn.t meet/i, 'sad', 60],
     [/✈.*(이민|Emigrat)|이민/i, 'migrate', 85],
     [/🏅|메달을 땄|medal/i, 'medal', 85],
@@ -212,6 +215,7 @@
     [/💼|취업|직업|이직|경력|career|job|work/i, 'job', 40],
   ];
   function pick(text) {
+    if (/^✨/.test(String(text))) return null; // 새 인생 단계 알림은 나이에 맞는 기본 장면을 쓴다
     for (const [re, key, pri] of RULES) if (re.test(String(text))) return { key, pri };
     return null;
   }

@@ -171,8 +171,8 @@ svg.art{display:block;width:100%;height:100%;background:none;border-radius:0}
 .cline{font-size:15px;line-height:1.5;margin-top:2px}
 .cline small{display:inline}
 #logCard:not(.open) #log{display:none}
-.hero{aspect-ratio:400/220;width:100%;max-height:300px;border-radius:14px;overflow:hidden;margin:0 0 12px}
-.hero.home{max-height:240px;box-shadow:var(--shadow)}
+.hero{aspect-ratio:400/220;width:100%;max-width:540px;border-radius:14px;overflow:hidden;margin:0 auto 12px}
+.hero.home{max-width:440px;box-shadow:var(--shadow)}
 .opts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .opt{flex-direction:column;gap:6px;padding:8px}
 .oart{display:block;width:100%;aspect-ratio:400/220;border-radius:10px;overflow:hidden;pointer-events:none}
@@ -352,7 +352,16 @@ let LANG='ko';
 function T(k,v){
   if(k==null)return '';
   let s=(LANG!=='ko'&&LOC[LANG]&&LOC[LANG][k])||k;
-  return v?s.replace(/\{(\w+)\}/g,(m,n)=>n in v?v[n]:m):s;
+  if(v)s=s.replace(/\{(\w+)\}/g,(m,n)=>n in v?v[n]:m);
+  return LANG==='ko'?josa(s):s;
+}
+/* 받침에 맞춰 조사를 고른다: 여동생이(가) → 여동생이, 근로자(으)로 → 근로자로, 원를 → 원을 */
+function josa(s){
+  return String(s).replace(/원를/g,'원을').replace(/([가-힣])(이\(가\)|은\(는\)|을\(를\)|\(으\)로)/g,(m,c,p)=>{
+    const j=(c.charCodeAt(0)-44032)%28;
+    if(p==='(으)로')return c+(j&&j!==8?'으로':'로');
+    return c+{'이(가)':j?'이':'가','은(는)':j?'은':'는','을(를)':j?'을':'를'}[p];
+  });
 }
 
 /* ========== 데이터 (임시값) ========== */
@@ -1228,6 +1237,7 @@ function lottery(next){
     L.pending=true;eventFx();
     const box=$('#choice'),broke=L.savings<-4*med;
     box.style.display='block';
+    if(hasArt()){SC.choice='lottery';SC.title=T('🎟 복권 판매점!')}
     box.innerHTML=`<h3>${T('🎟 복권 판매점!')}</h3><p>${T('{n} 판매점 앞을 지나간다. 날아다니는 복권을 눌러 한 장 사 보자. (한 장에 {c})',{n:T(name),c:fmt(L.country,cost)})}${broke?'<br>'+T('빚이 너무 많아 살 수 없다'):''}</p><div class="opts"><button class="opt" id="ltSkip"><b>${T('그냥 지나친다')}</b></button></div>`;
     const ic=document.createElement('button');ic.className='lt';ic.textContent=isAnn?'🎰':'🎟';ic.setAttribute('aria-label',T('복권'));
     const W=Math.max(200,innerWidth-70),H=Math.max(200,innerHeight-70);
@@ -1355,7 +1365,7 @@ function lifeStory(reason,win,pts,tgt){
     const t=plain(x[2]);
     // 본인 이야기만: 형제·부모 관련 줄(…이(가) 일찍 취업했다, 남동생이 태어났다 등)은 제외
     const mine=(t.startsWith('🎓')?/계열로 대학에 진학|majored|enrolled/i.test(t)||/University|university/.test(t)&&/major/i.test(t):
-      t.startsWith('💼')?/(으)로 취업했다|직업을 바꿨다|got a job as|switched careers/i.test(t):
+      t.startsWith('💼')?/로 취업했다|직업을 바꿨다|got a job as|switched careers/i.test(t):
       t.startsWith('👶')?/아이가 태어났다|a child was born|Your child/i.test(t):true);
     if(mine&&MS_EMO.some(e=>t.startsWith(e))&&!/주식을 정리|이민 제안|사업에 실패|부모님/.test(t))tl.push([x[3],t.slice(0,90)]);
   });
