@@ -173,6 +173,22 @@ svg.art{display:block;width:100%;height:100%;background:none;border-radius:0}
 #logCard:not(.open) #log{display:none}
 .hero{aspect-ratio:400/220;width:100%;max-width:540px;border-radius:14px;overflow:hidden;margin:0 auto 12px}
 .hero.home{max-width:440px;box-shadow:var(--shadow)}
+/* 움직임: 큰 장면에만 적용(선택 카드·작은 그림은 정지) */
+@media (prefers-reduced-motion:no-preference){
+:is(#sceneImg,.hero) .bob{animation:bob 2.8s ease-in-out infinite}
+:is(#sceneImg,.hero) .blink{animation:blink 4.2s infinite}
+:is(#sceneImg,.hero) .drift{animation:drift 9s ease-in-out infinite alternate}
+:is(#sceneImg,.hero) .fall{animation:fall 4.5s linear infinite}
+:is(#sceneImg,.hero) .twinkle{animation:blinkle 2.2s ease-in-out infinite}
+:is(#sceneImg,.hero) .pulse{animation:blinkle 1.6s ease-in-out infinite}
+:is(#sceneImg,.hero) .float{animation:bob 2s ease-in-out infinite}
+:is(#sceneImg,.hero) .drive{animation:drift 3s ease-in-out infinite alternate}
+}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes blink{0%,93%,100%{opacity:1}96%{opacity:0}}
+@keyframes drift{to{transform:translateX(22px)}}
+@keyframes fall{0%{transform:translateY(-12px);opacity:0}15%{opacity:1}100%{transform:translateY(170px);opacity:.6}}
+@keyframes blinkle{50%{opacity:.45}}
 .opts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .opt{flex-direction:column;gap:6px;padding:8px}
 .oart{display:block;width:100%;aspect-ratio:400/220;border-radius:10px;overflow:hidden;pointer-events:none}
@@ -602,7 +618,8 @@ const hasT=id=>L.traits.includes(id);
 const LE=()=>L.stats.luck*(hasT('lucky')?1.15:1);
 /* 직업별 목표 배율: 환생이 거듭되면 기본 목표(L.N)가 직업 소득 상한(hi)을 넘어 현장 직업은 영영 달성할 수 없었다.
    그래서 목표는 '기본 배율(4.0) 또는 그 직업 상한의 80%' 중 큰 값을 넘지 않게 한다(직업을 고르기 전에는 기본 목표) */
-const effN=()=>{const j=L.job&&JOBS[L.job];return j?Math.min(L.N,Math.max(j.hi*.8,TARGET_BASE)):L.N};
+// 현장 직업(svc)은 소득 상한이 낮아, 기본 배율(4)에 못 미치면 상한의 80%까지 목표를 낮춘다
+const effN=()=>{const j=L.job&&JOBS[L.job];if(!j)return L.N;const floor=j.cat==='svc'?Math.min(TARGET_BASE,j.hi*.8):TARGET_BASE;return Math.min(L.N,Math.max(j.hi*.8,floor))};
 const target=()=>sig(median(L.country,L.year)*effN());
 
 /* 태어날 때의 가정: 부모 직업·집안 재산(중위소득 배수)·형제자매. 수치는 임시값 */
@@ -657,14 +674,18 @@ function newLife(){
 /* ========== 장면 그림(art.js): 화면의 중심. 그림이 없는 환경(SIM·테스트)에서는 아무것도 하지 않는다 ========== */
 const hasArt=()=>!SIM&&typeof ART!=='undefined';
 const stageOf=a=>a<3?'baby':a<13?'child':a<19?'teen':a<65?'adult':'elder';
-const artCtx=()=>({g:L.gender||'M',stage:stageOf(L.age),c:L.country});
+const artCtx=()=>({g:L.gender||'M',stage:stageOf(L.age),c:L.country,v:L.age});
 let SC={head:'',lines:[],key:null,pri:-1,choice:null,title:''};
 function defaultScene(){
   const a=L.age;
-  if(a<3)return 'baby';if(a<7)return 'family';if(a<13)return 'elementary';if(a<16)return 'middle';if(a<19)return 'study';
-  if(L.retired)return 'retire';
-  if(L.job)return ART.JOB[L.job]||'job';
-  return L.edu==='uni'&&a<=23?'university':'life';
+  // 평범한 해는 나이에 따라 몇 가지 장면을 돌려 쓴다
+  const of=(...k)=>k[a%k.length];
+  if(a<3)return 'baby';if(a<7)return of('family','playground','baby','home');
+  if(a<13)return of('elementary','playground','elementary','exam','family');
+  if(a<16)return of('middle','playground','exam','middle');if(a<19)return of('study','exam','middle','friend');
+  if(L.retired)return of('retire','home','travel','pet','evening');
+  if(L.job){const w=ART.JOB[L.job]||'job';return of(w,w,'commute',w,'meeting',w,'evening')}
+  return L.edu==='uni'&&a<=23?of('university','study','friend'):of('life','commute','evening');
 }
 function sceneFeed(kind,cls,t){
   if(!hasArt())return;
@@ -679,7 +700,8 @@ function drawScene(){
   if(!hasArt()||!L||!img||!cap)return;
   const asking=L.pending&&SC.choice;
   const card=$('#sceneCard');if(card&&card.classList)card.classList.toggle('asking',!!asking);
-  img.innerHTML=ART.scene(asking?SC.choice:SC.key||defaultScene(),artCtx(),asking?SC.title:SC.head);
+  const key=asking?SC.choice:SC.key||defaultScene(),sig=[key,L.age,L.country,L.gender,asking?SC.title:SC.head].join('|');
+  if(sig!==SC.sig||!img.innerHTML){SC.sig=sig;img.innerHTML=ART.scene(key,artCtx(),asking?SC.title:SC.head)}
   // 설명은 짧게: 중요한 줄 최대 3개(일어난 순서대로)
   const top=SC.lines.slice().sort((a,b)=>b.pri-a.pri||b.i-a.i).slice(0,3).sort((a,b)=>a.i-b.i);
   cap.innerHTML=`<div class="chead">${SC.head||''}</div>${top.map(l=>`<div class="cline ${l.cls}">${l.t}</div>`).join('')}`;
@@ -1532,7 +1554,9 @@ const PATCHES=[
   {d:'2026-12-29',t:'그림으로 보는 인생',items:[
     '🖼 인생 화면이 그림 장면 중심으로 바뀌었어요: 학교·직업·결혼·병원·뉴스 같은 일이 그림으로 나와요',
     '🃏 선택지마다 그림 카드가 생겼고, 홈과 결과 화면에도 그림이 나와요',
-    '📜 긴 인생 기록은 접어 두고 "기록 펼치기"로 볼 수 있어요']},
+    '📜 긴 인생 기록은 접어 두고 "기록 펼치기"로 볼 수 있어요',
+    '✨ 그림이 움직이고 계절이 바뀌며, 평범한 해에도 여러 장면이 번갈아 나와요',
+    '⚖ 제조·운전·건설 직업도 목표에 닿을 수 있게 목표 배율을 낮췄어요']},
   {d:'2026-12-15',t:'결과 화면과 환생 기록',items:[
     '📜 결과 화면에 인생 이야기: 태어남, 걸어온 길, 돈을 가장 많이 번 해·크게 잃은 해, 마무리',
     '📚 환생 기록: 1·2·3회차를 한눈에 보고, 눌러서 각 인생 이야기를 다시 볼 수 있어요',

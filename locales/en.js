@@ -244,6 +244,8 @@ window.LOCALES.en = {
   "🗺 지금까지 환생한 나라를 골라 나라 정보와 그 나라에서의 내 인생을 볼 수 있어요": "🗺 Pick a country you have lived in to see its info and your lives there",
   '기록 펼치기': 'Show log',
   '그림으로 보는 인생': 'Life in pictures',
+  '✨ 그림이 움직이고 계절이 바뀌며, 평범한 해에도 여러 장면이 번갈아 나와요': '✨ Pictures now move and follow the seasons, and ordinary years rotate through several scenes',
+  '⚖ 제조·운전·건설 직업도 목표에 닿을 수 있게 목표 배율을 낮췄어요': '⚖ Lower target multiplier so manufacturing, driving and construction jobs can reach the goal',
   '🖼 인생 화면이 그림 장면 중심으로 바뀌었어요: 학교·직업·결혼·병원·뉴스 같은 일이 그림으로 나와요': '🖼 The life screen now centres on pictures: school, work, marriage, hospital, news and more are drawn as scenes',
   '🃏 선택지마다 그림 카드가 생겼고, 홈과 결과 화면에도 그림이 나와요': '🃏 Every choice has a picture card, and the home and result screens have pictures too',
   '📜 긴 인생 기록은 접어 두고 "기록 펼치기"로 볼 수 있어요': '📜 The long life log is folded away; open it with "Show log"',

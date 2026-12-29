@@ -9,6 +9,10 @@
   const G = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 
+  // 계절·시간대는 나이(v)에 따라 바뀐다. 0 봄 · 1 여름 · 2 가을 · 3 겨울
+  let SE = 1;
+  const A = (cls, body, i) => `<g class="${cls}"${i ? ` style="animation-delay:-${(i % 7) * .4}s"` : ''}>${body}</g>`;
+
   // ---- 사람: 발 위치가 (0,0), 어른 키 약 100 ----
   const SKIN = '#f2c29b', HAIR = '#3b2a22';
   function person(o) {
@@ -24,9 +28,9 @@
     let s = '';
     if (stage === 'baby') {
       s = E(0, -22, 26, 24, o.shirt || '#ffd86b') + C(0, -58, 24, SKIN) + P('M-4 -82 Q2 -92 8 -82', null, hair, 4)
-        + C(-9, -60, 3, '#2b2b2b') + C(9, -60, 3, '#2b2b2b') + P('M-6 -50 Q0 -45 6 -50', null, '#8a4b3a', 2)
+        + A('blink', C(-9, -60, 3, '#2b2b2b') + C(9, -60, 3, '#2b2b2b')) + P('M-6 -50 Q0 -45 6 -50', null, '#8a4b3a', 2)
         + C(-24, -26, 7, SKIN) + C(24, -26, 7, SKIN);
-      return G(o.x || 200, o.y || 195, (o.s || 1) * .9, s);
+      return A('bob', G(o.x || 200, o.y || 195, (o.s || 1) * .9, s), Math.round(o.x || 0) % 5);
     }
     const legs = o.sit ? R(-16, -30, 40, 11, pants, 5) + R(14, -26, 11, 26, pants, 5)
       : R(-13, -34, 11, 34, pants, 5) + R(2, -34, 11, 34, pants, 5);
@@ -36,20 +40,27 @@
       + (f ? P('M-21 -82 Q-24 -104 0 -104 Q24 -104 21 -82 L22 -60 L12 -66 L-12 -66 L-22 -60 Z', hair) : '')
       + C(0, -80, 18, SKIN)
       + P(f ? 'M-18 -84 Q-12 -104 6 -98 Q18 -94 18 -84 Q4 -92 -18 -84 Z' : 'M-18 -82 Q-20 -102 0 -100 Q20 -102 18 -82 Q10 -94 -18 -82 Z', hair)
-      + C(-7, -80, 2.4, '#2b2b2b') + C(7, -80, 2.4, '#2b2b2b') + mouth
+      + A('blink', C(-7, -80, 2.4, '#2b2b2b') + C(7, -80, 2.4, '#2b2b2b'), Math.round(o.x || 0) % 6) + mouth
       + (stage === 'elder' ? C(-7, -80, 6, 'none').replace('fill="none"', 'fill="none" stroke="#555" stroke-width="1.5"') + C(7, -80, 6, 'none').replace('fill="none"', 'fill="none" stroke="#555" stroke-width="1.5"') + P('M26 -30 L32 0', null, '#8d6e53', 4) : '')
       + (o.extra || '');
-    return G(o.x || 200, o.y || 195, (o.s || 1) * k, s);
+    return A('bob', G(o.x || 200, o.y || 195, (o.s || 1) * k, s), Math.round((o.x || 0) / 40));
   }
 
   // ---- 배경 ----
   const cloud = (x, y, s) => G(x, y, s, E(0, 0, 26, 12, '#fff') + E(-18, 4, 16, 9, '#fff') + E(20, 4, 18, 9, '#fff'));
-  const sky = (top, ground) => R(0, 0, W, H, top || '#bfe4f7') + cloud(70, 36, 1) + cloud(300, 52, .8) + R(0, 180, W, 40, ground || '#8cc474');
+  const fall = (n, col, r) => many(n, i => A('fall', C((i * 67) % 396 + 2, (i * 29) % 60, r, col), i + 1));
+  const sky = (top, ground) => {
+    const g = ground || '#8cc474', green = g === '#8cc474';
+    return R(0, 0, W, H, top || ['#cfeafb', '#bfe4f7', '#f9e2c4', '#d5e3ee'][SE]) + A('drift', cloud(70, 36, 1)) + A('drift', cloud(300, 52, .8), 3)
+      + R(0, 180, W, 40, green ? ['#9bcf7e', '#8cc474', '#c9a75b', '#eef3f7'][SE] : g)
+      + (SE === 0 ? fall(14, '#f7b6c9', 3) : SE === 3 ? fall(22, '#fff', 2.6) : SE === 2 ? fall(10, '#d9822b', 3.5) : '');
+  };
   const room = (wall, floor) => R(0, 0, W, H, wall || '#f4ecdc') + R(0, 172, W, 48, floor || '#c9a67d') + P('M0 172 H400', null, '#b08f68', 2);
   const night = () => R(0, 0, W, H, '#14233d') + many(28, i => C((i * 53) % 396 + 2, (i * 37) % 120 + 6, i % 3 ? 1 : 1.8, '#fff')) + R(0, 185, W, 35, '#0c1628');
-  const windowBox = (x, y, day) => R(x, y, 80, 64, '#fff', 6) + R(x + 5, y + 5, 70, 54, day || '#bfe4f7', 3) + P(`M${x + 40} ${y + 5} V${y + 59} M${x + 5} ${y + 32} H${x + 75}`, null, '#fff', 4);
+  const windowBox = (x, y, day) => R(x, y, 80, 64, '#fff', 6) + R(x + 5, y + 5, 70, 54, day || ['#cfeafb', '#bfe4f7', '#f6b98a', '#c9d6e3'][SE], 3) + P(`M${x + 40} ${y + 5} V${y + 59} M${x + 5} ${y + 32} H${x + 75}`, null, '#fff', 4);
   const building = (x, w, h, f, wf) => R(x, 180 - h, w, h, f, 3) + many(Math.floor(h / 24), r => many(Math.floor(w / 18), c => R(x + 6 + c * 18, 180 - h + 9 + r * 24, 9, 11, wf || '#fff6c8', 2)));
-  const tree = (x, y, s) => G(x, y || 185, s || 1, R(-4, -24, 8, 24, '#8d6239') + C(0, -34, 18, '#4e9a54') + C(-11, -24, 11, '#5aa85f') + C(11, -24, 11, '#5aa85f'));
+  const tree = (x, y, s) => { const a = ['#e8a0b8', '#4e9a54', '#c8742c', '#e9eef2'][SE], b = ['#f2b9cc', '#5aa85f', '#dd9138', '#fff'][SE];
+    return G(x, y || 185, s || 1, R(-4, -24, 8, 24, '#8d6239') + C(0, -34, 18, a) + C(-11, -24, 11, b) + C(11, -24, 11, b)); };
 
   // ---- 나라별 대표 풍경 ----
   const LAND = {
@@ -75,10 +86,10 @@
   }
 
   // ---- 소품 ----
-  const heart = (x, y, s, f) => G(x, y, s, P('M0 8 C-18 -4 -14 -22 0 -12 C14 -22 18 -4 0 8 Z', f || '#e74c6c'));
-  const coin = (x, y, r) => C(x, y, r, '#f4b400') + C(x, y, r * .66, '#ffd34d') + P(`M${x} ${y - r * .4} V${y + r * .4}`, null, '#b7791f', 2.5);
-  const star = (x, y, s, f) => G(x, y, s, P('M0 -12 L3.5 -4 L12 -3.5 L5.5 2 L8 11 L0 6 L-8 11 L-5.5 2 L-12 -3.5 L-3.5 -4 Z', f || '#ffd34d'));
-  const confetti = () => many(34, i => R((i * 61) % 390 + 4, (i * 43) % 120 + 8, 6, 10, ['#e74c6c', '#f4b400', '#2f7fc1', '#2e8b57', '#9b59b6'][i % 5], 1));
+  const heart = (x, y, s, f) => A('pulse', G(x, y, s, P('M0 8 C-18 -4 -14 -22 0 -12 C14 -22 18 -4 0 8 Z', f || '#e74c6c')));
+  const coin = (x, y, r) => A('float', C(x, y, r, '#f4b400') + C(x, y, r * .66, '#ffd34d') + P(`M${x} ${y - r * .4} V${y + r * .4}`, null, '#b7791f', 2.5), Math.round(x / 20));
+  const star = (x, y, s, f) => A('twinkle', G(x, y, s, P('M0 -12 L3.5 -4 L12 -3.5 L5.5 2 L8 11 L0 6 L-8 11 L-5.5 2 L-12 -3.5 L-3.5 -4 Z', f || '#ffd34d')), Math.round(x / 30));
+  const confetti = () => many(34, i => A('fall', R((i * 61) % 390 + 4, (i * 43) % 120 + 8, 6, 10, ['#e74c6c', '#f4b400', '#2f7fc1', '#2e8b57', '#9b59b6'][i % 5], 1), i + 1));
   const desk = (x, y) => R(x - 55, y - 40, 110, 9, '#a9744f', 3) + R(x - 50, y - 32, 8, 32, '#8d5f3d') + R(x + 42, y - 32, 8, 32, '#8d5f3d');
   const laptop = (x, y) => R(x - 22, y - 30, 44, 28, '#2c3e50', 3) + R(x - 18, y - 26, 36, 20, '#7fd1f5', 2) + R(x - 28, y - 3, 56, 5, '#95a5a6', 2);
   const board = (text) => R(100, 30, 200, 90, '#2f5d50', 8) + P('M120 60 H220 M120 80 H260 M120 98 H190', null, '#e8f5ee', 3) + (text || '');
@@ -129,7 +140,7 @@
     accident: x => land(x.c) + R(0, 180, W, 40, '#6b7280') + car(130, 190) + car(262, 190, '#2f7fc1') + star(196, 140, 2.6, '#f4b400') + star(196, 140, 1.4, '#e74c3c'),
     money: x => room('#eaf7ee', '#9fc7ac') + many(9, i => coin(60 + (i * 47) % 290, 34 + (i * 31) % 80, 12)) + adult(x, { x: 200, y: 204, up: 1, shirt: '#2e8b57' }),
     loss: x => room('#fbeceb', '#c9a6a0') + P('M250 70 h90 v60 h-90 Z', '#8d5f3d') + P('M262 100 H300', null, '#5a3b25', 4) + many(4, i => coin(250 + i * 30, 150 + i * 8, 9)) + me(x, { x: 140, y: 204, mood: 'sad' }) + P('M330 30 V90 M310 72 L330 94 L350 72', null, '#c0392b', 10),
-    lottery: x => R(0, 0, W, H, '#fff4cc') + confetti() + R(110, 62, 180, 86, '#fff', 10) + P('M140 62 V148', null, '#e74c6c', 2) + many(6, i => C(165 + (i % 3) * 36, 90 + Math.floor(i / 3) * 34, 12, ['#f4b400', '#2f7fc1', '#e74c6c'][i % 3])) + R(0, 180, W, 40, '#f3d67a') + me(x, { x: 340, y: 208, up: 1 }),
+    lottery: x => R(0, 0, W, H, '#fff4cc') + confetti() + R(110, 62, 180, 86, '#fff', 10) + P('M140 62 V148', null, '#e74c6c', 2) + many(6, i => C(165 + (i % 3) * 36, 90 + Math.floor(i / 3) * 34, 12, ['#f4b400', '#2f7fc1', '#e74c6c'][i % 3])) + R(0, 180, W, 40, '#f3d67a') + me(x, { x: 340, y: 208, up: 1, mood: 'wow' }),
     stockup: x => room('#eaf7ee', '#9fc7ac') + chart(true) + me(x, { x: 350, y: 208, up: 1, s: .8 }),
     stockdown: x => room('#fbeceb', '#c9a6a0') + chart(false) + me(x, { x: 350, y: 208, mood: 'sad', s: .8 }),
     crisis: x => R(0, 0, W, H, '#8f9bb0') + building(40, 54, 90, '#4a566b', '#2d3544') + building(110, 44, 130, '#3f4a5e', '#2d3544') + building(250, 60, 100, '#4a566b', '#2d3544') + R(0, 180, W, 40, '#5b6575') + P('M150 50 L190 90 L215 70 L265 128', null, '#ff6b57', 9) + P('M240 128 H268 V100', null, '#ff6b57', 9),
@@ -150,6 +161,11 @@
     friend: x => room('#eef3fb') + adult(x, { x: 140, y: 204 }) + person({ stage: 'adult', g: 'M', x: 262, y: 204, shirt: '#8a6d4b' }) + R(170, 34, 130, 52, '#fff', 20) + P('M250 84 L262 102 L268 80 Z', '#fff') + coin(205, 60, 13) + coin(235, 60, 13) + coin(265, 60, 13),
     volunteer: x => sky() + tree(340) + me(x, { x: 150, y: 204, shirt: '#f4b400' }) + person({ stage: 'adult', g: 'F', x: 230, y: 204, shirt: '#f4b400' }) + heart(190, 74, 1.6),
     cheer: x => room('#1f3556', '#33466b') + R(100, 26, 200, 108, '#0b1222', 10) + R(110, 36, 180, 88, '#4f9d52', 4) + C(200, 80, 14, '#fff') + me(x, { x: 130, y: 214, up: 1 }) + person({ stage: 'adult', g: 'M', x: 270, y: 214, up: 1, shirt: '#d9534f' }),
+    meeting: x => room('#eef0f6', '#aab0c4') + R(110, 26, 180, 84, '#fff', 6) + P('M130 90 L170 68 L205 78 L262 44', null, '#2f7fc1', 5) + person({ g: 'M', stage: 'adult', x: 70, y: 206, shirt: '#8a6d4b' }) + person({ g: 'F', stage: 'adult', x: 332, y: 206, shirt: '#57a773' }) + adult(x, { x: 205, y: 200, shirt: '#2c3e50' }) + R(120, 162, 170, 12, '#a9744f', 5) + R(140, 174, 10, 34, '#8d5f3d') + R(260, 174, 10, 34, '#8d5f3d'),
+    commute: x => land(x.c) + R(0, 180, W, 40, '#6b7280') + A('drive', R(60, 118, 190, 64, '#3fa66a', 12) + many(4, i => R(74 + i * 42, 128, 32, 24, '#d9f1ff', 4)) + C(100, 184, 13, '#222') + C(212, 184, 13, '#222')) + adult(x, { x: 330, y: 208, extra: R(20, -34, 16, 14, '#6d4a2c', 3) }),
+    evening: x => room('#e9d8c4', '#a98a6a') + windowBox(40, 28, '#2b3f66') + P('M300 0 V40', null, '#666', 3) + P('M278 58 Q300 26 322 58 Z', '#f4b400') + person({ g: x.g === 'F' ? 'M' : 'F', stage: 'adult', x: 120, y: 204 }) + adult(x, { x: 290, y: 204 }) + R(150, 156, 110, 12, '#8d5f3d', 4) + R(160, 168, 8, 38, '#6d4a2c') + R(242, 168, 8, 38, '#6d4a2c') + E(180, 154, 18, 6, '#fff') + E(232, 154, 18, 6, '#fff') + A('float', P('M178 144 q-6 -8 2 -14 M232 144 q-6 -8 2 -14', null, '#fff', 3)),
+    playground: x => sky() + tree(48, 186, 1.3) + P('M270 180 V90 H360 V180 M270 90 L360 90', null, '#d9534f', 7) + P('M295 92 V148 M325 92 V148', null, '#555', 3) + R(288, 146, 44, 8, '#8d6239', 3) + person({ g: x.g, stage: x.stage === 'teen' ? 'teen' : 'child', x: 150, y: 204, up: 1 }) + person({ g: x.g === 'F' ? 'M' : 'F', stage: x.stage === 'teen' ? 'teen' : 'child', x: 220, y: 204, shirt: '#f4b400' }) + A('float', C(186, 90, 14, '#e74c3c')),
+    exam: x => room('#eef1ea') + board() + C(340, 48, 24, '#fff') + P('M340 48 V32 M340 48 H354', null, '#333', 3) + many(3, i => desk(90 + i * 110, 206)) + person({ g: 'M', stage: x.stage === 'child' ? 'child' : 'teen', x: 90, y: 192, s: .95 }) + me(x, { x: 200, y: 192 }) + person({ g: 'F', stage: x.stage === 'child' ? 'child' : 'teen', x: 310, y: 192, s: .95 }),
     write: x => room('#fff6dc') + R(100, 40, 150, 130, '#fff', 10) + P('M122 72 H228 M122 98 H228 M122 124 H190', null, '#b9c3cc', 6) + P('M214 150 L292 62', null, '#f4b400', 18) + P('M214 150 L206 166 L224 160 Z', '#3b2a22') + P('M286 68 L298 55', null, '#e74c6c', 18) + me(x, { x: 335, y: 208, s: .9 }),
     checkup: x => room('#eef7f8', '#b9c9cf') + R(230, 40, 120, 90, '#fff', 8) + P('M242 90 H265 L276 62 L292 112 L304 90 H338', null, '#d9534f', 4) + me(x, { x: 120, y: 204 }) + person({ stage: 'adult', g: 'F', x: 200, y: 204, shirt: '#fafafa' }),
     home: x => sky('#bfe4f7', '#8cc474') + R(130, 100, 140, 80, '#f4ecdc') + P('M115 104 L200 46 L285 104 Z', '#c0605a') + R(184, 132, 32, 48, '#8d6239', 3) + R(142, 118, 28, 26, '#bfe4f7', 3) + R(230, 118, 28, 26, '#bfe4f7', 3) + tree(75) + tree(330, 186, 1.2),
@@ -223,6 +239,7 @@
   function scene(key, ctx, label) {
     ctx = Object.assign({ g: 'M', stage: 'adult', c: 'KR' }, ctx);
     const fn = S[key] || S.life;
+    SE = ((ctx.v === undefined ? 1 : ctx.v) % 4 + 4) % 4;
     return `<svg class="art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${String(label || '').replace(/[<>&"]/g, '')}">${fn(ctx)}</svg>`;
   }
   window.ART = { scene, pick, JOB, keys: Object.keys(S) };

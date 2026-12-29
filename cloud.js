@@ -8,7 +8,9 @@
 
   const setStatus = s => { C.status = s; C.onChange(s); };
 
-  C.init = async function () {
+  let initing = null; // 로그인 버튼을 준비 전에 눌러도 클라이언트를 한 번만 만든다
+  C.init = function () { return initing || (initing = start().then(u => { if (!C.client) initing = null; return u; })); };
+  async function start() {
     if (!enabled) { setStatus('off'); return null; }
     try {
       if (!window.supabase) {
@@ -31,11 +33,15 @@
       setStatus(C.user ? 'in' : 'out');
       return C.user;
     } catch (e) { setStatus('error'); return null; }
-  };
+  }
 
-  C.signIn = () => C.client.auth.signInWithOAuth({
-    provider: 'google', options: { redirectTo: location.origin + location.pathname },
-  });
+  C.signIn = async () => {
+    if (!C.client) await C.init();
+    if (!C.client) return; // 연결 실패: 상태 표시는 'error'
+    return C.client.auth.signInWithOAuth({
+      provider: 'google', options: { redirectTo: location.origin + location.pathname },
+    });
+  };
   C.signOut = async () => { await flush(); await C.client.auth.signOut(); };
 
   // 서버에 저장된 내 데이터 한 건 읽기
