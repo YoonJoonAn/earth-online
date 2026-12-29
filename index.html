@@ -158,6 +158,31 @@ table.admt{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.ad
 .stmoney{padding:8px 12px;border-radius:12px;margin:6px 0;font-size:14px}.stmoney.up{background:#eaf6ef}.stmoney.dn{background:#fdeeee}
 .rtabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.rrow{cursor:pointer}.rrow:hover{background:#f2f9ff}
 #recBox .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+/* ===== 그림 중심 화면 ===== */
+svg.art{display:block;width:100%;height:100%;background:none;border-radius:0}
+#life .grid2{grid-template-columns:minmax(0,1fr) 320px}
+#life .grid2>div:first-child{order:2}
+@media(max-width:820px){#life .grid2{grid-template-columns:1fr}}
+#sceneCard{padding:0;overflow:hidden}
+#sceneImg{aspect-ratio:400/220;width:100%;max-width:620px;margin:0 auto}
+#sceneCard.asking #sceneImg{max-width:340px}
+#sceneCap{padding:10px 16px 14px}
+.chead{font-weight:700;color:var(--acc);font-size:13px}
+.cline{font-size:15px;line-height:1.5;margin-top:2px}
+.cline small{display:inline}
+#logCard:not(.open) #log{display:none}
+.hero{aspect-ratio:400/220;width:100%;max-height:300px;border-radius:14px;overflow:hidden;margin:0 0 12px}
+.hero.home{max-height:240px;box-shadow:var(--shadow)}
+.opts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.opt{flex-direction:column;gap:6px;padding:8px}
+.oart{display:block;width:100%;aspect-ratio:400/220;border-radius:10px;overflow:hidden;pointer-events:none}
+.opt .ot{padding:0 4px 4px}
+@media(max-width:820px){#choice .opts{grid-template-columns:1fr 1fr}#choice .opt{padding:6px;min-width:0}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;gap:8px;align-items:center;background:var(--panel2);border-radius:12px;padding:8px;min-width:0}
+.tile .ti{font-size:24px;line-height:1;flex:none}.tile small{display:block;font-size:11px;color:var(--mut)}.tile b{display:block;font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
+.tile b small.fx{display:block;font-weight:400}
+.tlist li{display:flex;gap:10px;align-items:center}.tart{flex:none;width:96px;aspect-ratio:400/220;border-radius:8px;overflow:hidden}
 /* 버튼·헤더 정돈: 글자가 줄바꿈되지 않고 높이·여백이 일정하게 */
 button,select{font-size:14px;line-height:1.2;white-space:nowrap;min-height:38px;padding:8px 16px}
 button.pri{padding:8px 20px}
@@ -250,6 +275,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 
 <!-- 홈/환생 준비 -->
 <section id="home" class="screen on">
+  <div class="hero home" id="homeHero"></div>
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div><div class="note" data-i>환생 포인트</div><div class="pts" id="hPts">0</div></div>
@@ -276,7 +302,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
       <div class="card"><h2 data-i>목표 대비 소득</h2><svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><div class="note" id="sparkNote"></div></div>
     </div>
     <div>
-      <div class="card"><div class="logbar"><h2 data-i>인생 기록</h2><button id="logToggle" data-i>전체 기록 보기</button></div><div id="log"></div></div>
+      <div class="card" id="sceneCard"><div id="sceneImg"></div><div id="sceneCap"></div></div>
       <div class="card" id="sumCard" style="display:none"></div>
       <div class="card" id="choice" style="display:none"></div>
       <div class="row">
@@ -288,6 +314,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
           </select>
         </label>
       </div>
+      <div class="card" id="logCard"><div class="logbar"><h2 data-i>인생 기록</h2><button id="logToggle" data-i>기록 펼치기</button></div><div id="log"></div></div>
     </div>
   </div>
 </section>
@@ -307,6 +334,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 <script src="locales/en.js"></script>
 <script src="config.js"></script>
 <script src="cloud.js"></script>
+<script src="art.js"></script>
 <script>
 'use strict';
 /* ========== 유틸 ========== */
@@ -617,12 +645,53 @@ function newLife(){
   meta.seen.c[c]=1;
 }
 
+/* ========== 장면 그림(art.js): 화면의 중심. 그림이 없는 환경(SIM·테스트)에서는 아무것도 하지 않는다 ========== */
+const hasArt=()=>!SIM&&typeof ART!=='undefined';
+const stageOf=a=>a<3?'baby':a<13?'child':a<19?'teen':a<65?'adult':'elder';
+const artCtx=()=>({g:L.gender||'M',stage:stageOf(L.age),c:L.country});
+let SC={head:'',lines:[],key:null,pri:-1,choice:null,title:''};
+function defaultScene(){
+  const a=L.age;
+  if(a<3)return 'baby';if(a<7)return 'family';if(a<13)return 'elementary';if(a<16)return 'middle';if(a<19)return 'study';
+  if(L.retired)return 'retire';
+  if(L.job)return ART.JOB[L.job]||'job';
+  return L.edu==='uni'&&a<=23?'university':'life';
+}
+function sceneFeed(kind,cls,t){
+  if(!hasArt())return;
+  if(kind==='yr'){SC={head:t,lines:[],key:null,pri:-1,choice:null,title:''};return}
+  const hit=ART.pick(t);
+  SC.lines.push({t,cls:cls||'',pri:hit?hit.pri:10,i:SC.lines.length});
+  if(hit&&hit.pri>SC.pri){SC.pri=hit.pri;SC.key=hit.key}
+  drawScene();
+}
+function drawScene(){
+  const img=$('#sceneImg'),cap=$('#sceneCap');
+  if(!hasArt()||!L||!img||!cap)return;
+  const asking=L.pending&&SC.choice;
+  const card=$('#sceneCard');if(card&&card.classList)card.classList.toggle('asking',!!asking);
+  img.innerHTML=ART.scene(asking?SC.choice:SC.key||defaultScene(),artCtx(),asking?SC.title:SC.head);
+  // 설명은 짧게: 중요한 줄 최대 3개(일어난 순서대로)
+  const top=SC.lines.slice().sort((a,b)=>b.pri-a.pri||b.i-a.i).slice(0,3).sort((a,b)=>a.i-b.i);
+  cap.innerHTML=`<div class="chead">${SC.head||''}</div>${top.map(l=>`<div class="cline ${l.cls}">${l.t}</div>`).join('')}`;
+}
+/* 선택지 카드 그림 */
+const OPT_ART={'가까운 곳으로 다녀온다':'travel','가족으로 맞이한다':'pet','가지 못한다':'sad','거절한다':'home','검진을 받는다':'checkup','결혼 상대를 찾아본다':'love','경기장에 직접 간다':'worldcup','공부에 집중':'study','관심 없다':'home','다양한 경험과 취미':'travel','대학 진학':'university','대학 진학 준비':'study','돈을 빌려 드린다':'gift','마음만 두고 지나간다':'life','마음으로 응원한다':'cheer','먼 나라로 떠난다':'travel','먼저 알아본다':'news','모든 것을 쏟아붓는다':'athlete','바로 취업':'job','바빠서 미룬다':'job','본업에 집중한다':'job','부업을 한다':'restaurant','분산 투자 (지수 펀드)':'stockup','비혼으로 살기':'home','빌려준다':'friend','사지 않는다':'life','실업계·일찍 취업':'factory','아이를 갖는다':'newborn','예·적금에 넣는다':'money','예술과 창작':'studio','예체능·창작 진로':'stage','용돈을 드린다':'gift','운동과 야외 놀이':'athlete','이번에는 쉰다':'home','이번에는 여유가 없다':'loss','이직한다':'promotion','자원봉사로 참여한다':'volunteer','정중히 거절한다':'home','제대로 치료받는다':'hospital','종목 몰빵·테마주':'stockdown','지금 일을 계속한다':'job','지금은 미룬다':'life','지금은 일과 커리어에 집중':'code','직접 참석한다':'party','집에서 쉰다':'home','참고 버틴다':'sad','창업한다':'startup','책과 호기심':'elementary','축의금만 보낸다':'money','치료비를 보탠다':'hospital','친구들과 모여 응원한다':'cheer','친구들과 어울리기':'friend','컨디션 관리에 집중한다':'checkup','투자하지 않는다':'home','투자한다':'stockup','학비를 보태 준다':'university','학원에 등록한다':'study','한 장 산다':'lottery','해외 유학 준비':'migrate','형편이 안 된다':'loss','혼자 독학한다':'study','휴직하고 요양한다':'home','이민한다':'migrate','의·법학':'doctor','공학·자연':'engineer','경영·경제':'job','예술·체육':'studio'};
+function optArt(o){
+  const raw=String(o.label);
+  if(OPT_ART[raw])return OPT_ART[raw];
+  const job=Object.keys(JOBS).find(id=>raw.startsWith(T(JOBS[id].n)+' ·'));
+  if(job)return ART.JOB[job];
+  const hit=ART.pick(raw)||ART.pick(o.desc);
+  return hit?hit.key:defaultScene();
+}
 function addLogNode(kind,cls,t){
   const d=document.createElement('div');
   if(kind==='yr'){d.className='yr';d.textContent=t}else{d.className='ln '+(cls||'');d.innerHTML=t}
   $('#log').appendChild(d);
   if(kind==='yr')compactLog();
   $('#log').scrollTop=1e9;
+  sceneFeed(kind,cls,t);
 }
 /* 글자를 줄이기 위해 최근 2년만 펼치고, 지난 해는 연도 줄을 눌러야 펼쳐진다 */
 function compactLog(){
@@ -697,6 +766,7 @@ function ask(ch,cont){
     const nx=o.fn();if(nx)return ask(nx,cont);return cont();
   }
   L.pending=true;eventFx();
+  if(hasArt()){const h=ART.pick(T(ch.title))||ART.pick(T(ch.text));SC.choice=h?h.key:defaultScene();SC.title=T(ch.title)}
   const box=$('#choice');
   box.style.display='block';
   box.innerHTML=`<h3>${T(ch.title)}</h3><p>${T(ch.text)}</p><div class="opts"></div>`;
@@ -704,7 +774,7 @@ function ask(ch,cont){
   ch.opts.forEach(o=>{
     const b=document.createElement('button');b.className='opt';
     const lb0=T(o.label),lb=/^\p{Extended_Pictographic}/u.test(lb0)?lb0:optIcon(o.label,o.desc)+' '+lb0,m=lb.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
-    b.innerHTML=`${m?`<span class="oi">${m[1]}</span>`:''}<span class="ot"><b>${m?lb.slice(m[0].length):lb}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}</span>`;
+    b.innerHTML=`${hasArt()?`<span class="oart">${ART.scene(optArt(o),artCtx(),T(o.label))}</span>`:m?`<span class="oi">${m[1]}</span>`:''}<span class="ot"><b>${m?lb.slice(m[0].length):lb}</b><small>${T(o.desc)}</small>${o.dis?`<small class="why">${T(o.dis)}</small>`:''}</span>`;
     if(o.dis)b.disabled=true;
     b.onclick=()=>{
       L.pending=false;box.style.display='none';
@@ -715,7 +785,7 @@ function ask(ch,cont){
     wrap.appendChild(b);
   });
   if(ch.other){ // '기타'는 맨 끝에 둔다. 적은 문구의 키워드에 따라 작은 효과가 있고, 문구는 기록(데이터 수집)된다
-    const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`<span class="oi">✍</span><span class="ot"><b>${T('기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 내용에 따라 작은 효과')}</small></span>`;
+    const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`${hasArt()?`<span class="oart">${ART.scene('write',artCtx(),'')}</span>`:'<span class="oi">✍</span>'}<span class="ot"><b>${T('기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 내용에 따라 작은 효과')}</small></span>`;
     ob.onclick=()=>{
       ob.style.display='none';
       const row=document.createElement('form');row.className='other';row.setAttribute('autocomplete','off');
@@ -1312,12 +1382,14 @@ function renderStory(st){
   const born=T('{f} {c}에서 {b}년에 태어났다.',{f:co.flag,c:T(co.name),b:st.by})+' '+[sex,T('부모: {t}',{t:T(st.tier)+(st.pj?' · '+T(st.pj):'')}),
     st.sb?T('형제자매 {n}명 중 {o}',{n:st.sb,o:T(ORD[(st.od||1)-1]||'')}):T('외동')].filter(Boolean).join(' · ');
   const jobs=(st.jobs||[]).map(j=>`${T('{a}세',{a:j[0]})} ${JOBS[j[1]]?T(JOBS[j[1]].n):j[1]}`).join(' → ');
-  const row=(r)=>`<li><b>${T('{a}세',{a:r[0]})}</b> ${escH(r[1])}</li>`;
+  const thumb=(text,age)=>{if(typeof ART==='undefined')return '';const h=ART.pick(text);return `<span class="tart">${ART.scene(h?h.key:'life',{g:st.g||'M',stage:stageOf(age),c:st.c},'')}</span>`};
+  const row=(r)=>`<li>${thumb(r[1],r[0])}<div><b>${T('{a}세',{a:r[0]})}</b> ${escH(r[1])}</div></li>`;
   const money=(label,r,cls)=>r?`<div class="stmoney ${cls}"><b>${label}</b> ${T('{a}세',{a:r[0]})} · <b>${M(r[1])}</b>${r[2]?`<div class="note">${escH(r[2])}</div>`:''}${r[3]&&r[3].length?`<div class="note">${T('그 해의 선택')}: ${r[3].map(x=>'“'+escH(x)+'”').join(', ')}</div>`:''}</div>`:'';
   const endTxt=st.win?T('{a}세에 목표 소득을 달성했다. 최종 자산 {n}.',{a:st.age,n:fmtKRW(st.net)}):
     st.why==='age'?T('{a}세까지 천수를 누렸다. 목표의 {p}%까지 올랐고 최종 자산은 {n}.',{a:st.age,p:st.peak,n:fmtKRW(st.net)}):
     T('{a}세에 생을 마쳤다. 목표의 {p}%까지 올랐고 최종 자산은 {n}.',{a:st.age,p:st.peak,n:fmtKRW(st.net)});
-  return `<div class="story"><h4>${T('🌱 태어남')}</h4><p>${born}</p>
+  const bornArt=typeof ART!=='undefined'?`<div class="hero">${ART.scene('birth',{g:st.g||'M',c:st.c},T('🌱 태어남'))}</div>`:'';
+  return `<div class="story"><h4>${T('🌱 태어남')}</h4>${bornArt}<p>${born}</p>
     ${jobs?`<h4>${T('💼 직업 이력')}</h4><p>${jobs}</p>`:''}
     <h4>${T('🧭 걸어온 길')}</h4>${st.tl&&st.tl.length?`<ul class="tlist">${st.tl.map(row).join('')}</ul>`:`<p class="note">${T('기록할 만한 큰 사건이 없었다.')}</p>`}
     <h4>${T('💰 돈의 흐름')}</h4>${money(T('가장 많이 번 해'),st.best,'up')}${money(T('가장 크게 잃은 해'),st.worst,'dn')}${!st.best&&!st.worst?`<p class="note">${T('뚜렷한 흐름이 없었다.')}</p>`:''}
@@ -1345,7 +1417,8 @@ function endLife(reason){
   saveLife();
   const co=COUNTRIES[L.country];
   const why=T({win:'목표 연봉을 달성했다!',death:'생을 마감했다.',age:'천수를 누렸다.'}[reason]);
-  $('#endBox').innerHTML=`<div class="big" style="color:${win?'var(--grn)':'var(--red)'}">${win?T('🎉 성공'):T('💀 실패')} — ${why}</div>
+  const endArt=typeof ART!=='undefined'?`<div class="hero">${ART.scene(win?'win':reason==='age'?'retire':'death',{g:L.gender||'M',stage:stageOf(L.age),c:L.country},why)}</div>`:'';
+  $('#endBox').innerHTML=`${endArt}<div class="big" style="color:${win?'var(--grn)':'var(--red)'}">${win?T('🎉 성공'):T('💀 실패')} — ${why}</div>
    <p>${T('{c} · {b}년생 · {a}세 · {j} · 부모: {t}',{c:co.flag+' '+T(co.name),b:L.birth,a:L.age,j:L.job?T(JOBS[L.job].n):T('무직'),t:T(tier.n)})}</p>
    <div class="kv"><span>${T('생애 최고 소득')}</span><b>${T('{p}% (목표 {t})',{p:Math.round(L.peak*100),t:fmt(L.country,tgt)})}</b></div>
    <div class="kv"><span>${T('보상 계산')}</span><b>${win?T('{f} (성공)',{f:full}):`${full} × 0.5 × ${Math.min(1,L.peak).toFixed(2)}`}</b></div>
@@ -1412,23 +1485,23 @@ function renderSum(){
 }
 function render(){
   if(SIM||!L)return;
+  drawScene();
   const S=L.stats,co=COUNTRIES[L.country],tgt=target();
   renderStage();
   const bars=['int','hp','con','luck','wealth'].map(k=>`<div class="stat"><span>${T(STATK[k])}</span><div class="bar"><i style="width:${S[k]*10}%"></i></div><b>${S[k].toFixed(1)}</b></div>`).join('');
-  $('#status').innerHTML=`
-   <div class="kv"><span>${T('나라')}</span><b>${co.flag} ${T(co.name)}</b></div>
-   <div class="kv"><span>${T('시기')}</span><b>${T('{y}년 ({a}세)',{y:L.year,a:L.age})}</b></div>
-   ${L.gender?`<div class="kv"><span>${T('성별')}</span><b>${T(L.gender==='F'?'여성':'남성')}</b></div>`:''}
-   <div class="kv"><span>${T('부모')}</span><b>${T(L.tier.n)}${L.parentJob?' · '+T(L.parentJob):''}</b></div>
-   ${L.age<19&&typeof L.fam==='number'?`<div class="kv"><span>${T('집안 재산')}</span><b style="color:${L.fam<0?'var(--red)':'inherit'}">${fmt(L.country,L.fam*median(L.country,L.year))}</b></div>`:''}
-   ${L.job?`<div class="kv"><span>${T('직업')}</span><b>💼 ${T(JOBS[L.job].n)}</b></div>`:''}
-   <div class="kv"><span>${T('상태')}</span><b>${stageLabel()}${L.job?T(' (경력 {n}년)',{n:L.exp}):''}</b></div>
-   <div class="kv"><span>${T('가족')}</span><b>${L.married?T('기혼'):L.single?T('비혼'):T('미혼')}${kidsN()?T(' · 자녀 {n}명',{n:kidsN()}):''}</b></div>
-   <div class="kv"><span>${T('올해 소득')}</span><b>${L.job&&!L.retired?fmt(L.country,L.income):'-'}</b></div>
-   <div class="kv"><span>${T('목표 소득')}</span><b style="color:var(--gold)">${fmt(L.country,tgt)}</b></div>
-   <div class="kv"><span>${T('저축/빚')}</span><b style="color:${L.savings<0?'var(--red)':'inherit'}">${fmt(L.country,L.savings)}</b></div>
-   ${L.stock>0?`<div class="kv"><span>${T('주식 평가액')}</span><b>${fmt(L.country,L.stock)}</b></div>`:''}
-   <div style="margin-top:8px">${bars}</div>
+  const tile=(ic,label,val,style)=>`<div class="tile"><span class="ti">${ic}</span><div><small>${label}</small><b${style?` style="${style}"`:''}>${val}</b></div></div>`;
+  const SIC={int:'🧠',hp:'❤️',con:'🤝',luck:'🍀',wealth:'💎'};
+  $('#status').innerHTML=`<div class="tiles">
+   ${tile(co.flag,T('나라'),T(co.name))}
+   ${tile('📅',T('시기'),T('{a}세',{a:L.age}))}
+   ${tile(L.job?'💼':'🎒',L.job?T('직업'):T('상태'),stageLabel())}
+   ${tile(L.married?'💍':'🧍',T('가족'),(L.married?T('기혼'):L.single?T('비혼'):T('미혼'))+(kidsN()?T(' · 자녀 {n}명',{n:kidsN()}):''))}
+   ${tile('💰',T('올해 소득'),L.job&&!L.retired?fmt(L.country,L.income):'-')}
+   ${tile('🎯',T('목표 소득'),fmt(L.country,tgt),'color:var(--gold)')}
+   ${L.age<19&&typeof L.fam==='number'?tile('🏠',T('집안 재산'),fmt(L.country,L.fam*median(L.country,L.year)),L.fam<0?'color:var(--red)':''):tile('🏦',T('저축/빚'),fmt(L.country,L.savings),L.savings<0?'color:var(--red)':'')}
+   ${L.stock>0?tile('📈',T('주식 평가액'),fmt(L.country,L.stock)):''}
+   ${tile('👪',T('부모'),T(L.tier.n))}</div>
+   <div style="margin-top:8px">${['int','hp','con','luck','wealth'].map(k=>`<div class="stat"><span title="${T(STATK[k])}">${SIC[k]} ${T(STATK[k])}</span><div class="bar"><i style="width:${S[k]*10}%"></i></div><b>${S[k].toFixed(1)}</b></div>`).join('')}</div>
    <div class="note" style="margin-top:6px">${T('특성:')} ${L.traits.length?L.traits.map(i=>T(TRAITS[i].n)).join(', '):T('없음')}</div>`;
   try{renderSum()}catch(e){}
   $('#btnNext').disabled=L.pending||L.ended;
@@ -1446,6 +1519,10 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 const statCost=lv=>40+35*lv;
 /* 패치내역: 플레이어에게 중요한 변경만 요약한다(내부 작업·운영 도구는 넣지 않는다). 새 패치는 맨 앞에 추가 */
 const PATCHES=[
+  {d:'2026-12-29',t:'그림으로 보는 인생',items:[
+    '🖼 인생 화면이 그림 장면 중심으로 바뀌었어요: 학교·직업·결혼·병원·뉴스 같은 일이 그림으로 나와요',
+    '🃏 선택지마다 그림 카드가 생겼고, 홈과 결과 화면에도 그림이 나와요',
+    '📜 긴 인생 기록은 접어 두고 "기록 펼치기"로 볼 수 있어요']},
   {d:'2026-12-15',t:'결과 화면과 환생 기록',items:[
     '📜 결과 화면에 인생 이야기: 태어남, 걸어온 길, 돈을 가장 많이 번 해·크게 잃은 해, 마무리',
     '📚 환생 기록: 1·2·3회차를 한눈에 보고, 눌러서 각 인생 이야기를 다시 볼 수 있어요',
@@ -1503,7 +1580,7 @@ function openRec(tab){
     else{
       window._recC=sel;const co=COUNTRIES[sel],mine=meta.hist.filter(h=>h.c===sel);
       const med=median(sel,2025),w=mine.filter(h=>h.win).length;
-      body=`<select id="recSel">${seen.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${COUNTRIES[c].flag} ${T(COUNTRIES[c].name)}</option>`).join('')}</select>
+      body=`${typeof ART!=='undefined'?`<div class="hero">${ART.scene('life',{g:'F',stage:'adult',c:sel},T(co.name))}</div>`:''}<select id="recSel">${seen.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${COUNTRIES[c].flag} ${T(COUNTRIES[c].name)}</option>`).join('')}</select>
         <div class="kv"><span>${T('대륙')}</span><b>${T(CTN[CT[sel]]||'-')}</b></div>
         <div class="kv"><span>${T('통화')}</span><b>${co.cur}</b></div>
         <div class="kv"><span>${T('중위소득(2025, 임시값)')}</span><b>${fmt(sel,med,2025)}</b></div>
@@ -1519,6 +1596,7 @@ function openRec(tab){
 }
 function renderHome(){
   renderPatch();
+  const hh=$('#homeHero');if(hh&&typeof ART!=='undefined')hh.innerHTML=ART.scene('birth',{},T('🌍 지구온라인 게임 방법'));
   { const cur=store.get('jigu_ct')||'any';
     $('#ctSel').innerHTML=Object.entries(CTN).map(([k,v])=>`<option value="${k}" ${k===cur?'selected':''}>🌍 ${T(v)}</option>`).join('');
     $('#ctSel').title=T('태어날 대륙'); }
@@ -1729,7 +1807,7 @@ function startLobby(){
     L.cheerY=L.year;L.stats.con=clamp(L.stats.con+.05,0,10);log('👋 같은 직업의 다른 플레이어가 응원을 보냈다. (인맥 +0.05)','good');render();
   });
 }
-$('#logToggle').onclick=()=>{const l=$('#log');l.classList.toggle('all');$('#logToggle').textContent=T(l.classList.contains('all')?'기록 접기':'전체 기록 보기');l.scrollTop=1e9};
+$('#logToggle').onclick=()=>{const l=$('#log'),on=$('#logCard').classList.toggle('open');l.classList.toggle('all',on);$('#logToggle').textContent=T(on?'기록 접기':'기록 펼치기');l.scrollTop=1e9};
 $('#log').addEventListener('click',e=>{
   const n=e.target.closest('.yr,.ln');if(!n)return;
   if(n.classList.contains('yr')){let x=n.nextElementSibling;while(x&&!x.classList.contains('yr')){if(x.classList.contains('old'))x.classList.toggle('open');x=x.nextElementSibling}}
