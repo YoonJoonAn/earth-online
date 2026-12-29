@@ -518,6 +518,8 @@ const EVENTS=[
 const evHit=(e,c)=>e.c==='*'||[].concat(e.c).includes(c);
 
 const MINOR=[{t:'독감으로 며칠 앓았다.',hp:-.3},{t:'가벼운 교통사고를 당했다.',hp:-.5},{t:'과로로 허리 통증이 생겼다.',hp:-.4},{t:'식중독에 걸렸다.',hp:-.3},{t:'다리가 부러져 몇 주 고생했다.',hp:-.6}];
+/* [문구에 든 낱말, 이 나이부터] */
+const MINOR_AGE=[['과로',20],['눈이 침침',40],['위염',16],['불면',13],['손목',10],['다리가 부러',4],['치통',4]];
 const MAJOR=[
   {t:'암 진단을 받았다',minAge:35,cost:1.2,treat:-1,none:-3.5},
   {t:'심장 질환으로 쓰러졌다',minAge:40,cost:.9,treat:-.8,none:-3},
@@ -1501,7 +1503,8 @@ function personal(next){
   const sev=1-LE()/30;
   const major=a>=12&&Math.random()<(a>=25?.25:.08);
   if(!major){
-    const fresh=MINOR.filter(x=>!usedN('i_'+x.t));const e=pick(fresh.length?fresh:MINOR);useUp('i_'+e.t);S.hp=clamp(S.hp+e.hp*sev,0,10);
+    const fit=MINOR.filter(x=>a>=(MINOR_AGE.find(m=>x.t.includes(m[0]))||[,0])[1]);
+    const fresh=fit.filter(x=>!usedN('i_'+x.t));const e=pick(fresh.length?fresh:fit);useUp('i_'+e.t);S.hp=clamp(S.hp+e.hp*sev,0,10);
     meta.seen.e[e.t]=1;
     const c=.02*med*(.5+Math.random()),kid=a<19&&typeof L.fam==='number';
     pay(c);
@@ -1547,7 +1550,8 @@ function stage3(){
   yearMoney();
   L.hist.push(L.retired||!L.job?null:avgR);
   if(ready&&avgR>=1)return endLife('win');
-  if(S.hp<=0||Math.random()<hazard())return endLife('death');
+  if(S.hp<=0){log(T('🕯 쌓인 병을 몸이 더는 버티지 못했다.'),'bad');return endLife('death')}
+  if(Math.random()<hazard()){log(T(L.age<60?'🕯 뜻밖의 일로 갑작스럽게 세상을 떠났다.':'🕯 나이가 들어 조용히 눈을 감았다.'),'bad');return endLife('death')}
   if(L.age>=90)return endLife('age');
   render();saveLife();
 }
