@@ -243,6 +243,7 @@ window.LOCALES.en = {
   "📚 환생 기록: 1·2·3회차를 한눈에 보고, 눌러서 각 인생 이야기를 다시 볼 수 있어요": "📚 Life records: see lives #1, #2, #3… at a glance and reopen each life story",
   "🗺 지금까지 환생한 나라를 골라 나라 정보와 그 나라에서의 내 인생을 볼 수 있어요": "🗺 Pick a country you have lived in to see its info and your lives there",
   '기록 펼치기': 'Show log',
+  '⬆ 일이 한 단계 올라섰다. (실력 {l}단계)': '⬆ Your work moved up a level. (Skill level {l})',
   '다양한 사건, 세부 직업, 내 회사': 'More events, job fields, your own company',
   '🎲 어린 시절부터 노년까지 새 사건이 많이 늘었고, 같은 문장·사건의 반복이 크게 줄었어요': '🎲 Many new events from childhood to old age, with far less repetition',
   '🧑‍⚕️ 직업을 고른 뒤 세부 분야까지 골라요 (의사 → 치과·소아과 등)': '🧑‍⚕️ After picking a job you also pick a field (doctor → dentist, paediatrician and more)',

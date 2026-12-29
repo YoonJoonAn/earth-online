@@ -229,7 +229,7 @@
     [/학원|독학|공부|수강|course|study|learn/i, 'study', 40],
     [/집에서|쉰다|쉬었|\brest|home/i, 'home', 30],
     [/📰/, 'news', 25],
-    [/💼|취업|직업|이직|경력|career|job|work/i, 'job', 40],
+    [/💼|취업|직장|직업|이직|경력|career|job|work/i, 'job', 40],
   ];
   function pick(text) {
     if (/^✨/.test(String(text))) return null; // 새 인생 단계 알림은 나이에 맞는 기본 장면을 쓴다

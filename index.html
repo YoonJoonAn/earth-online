@@ -1017,7 +1017,7 @@ function jobChoice(mode){
     return {label:`${T(j.n)} · ${T(CATS[j.cat])}`,desc:T('중위소득 ×{lo}~{hi}',{lo:j.lo,hi:j.hi})+((j.vol||0)>=.3?T(' · 변동 큼'):''),fn(){
       if(!first){closeBiz('🏢 “{n}”을(를) 정리했다.',.15);L.exp=Math.floor(L.exp*.5);L.level=0}
       L.job=id;L.jobStart=L.age;meta.seen.j[id]=1;(L.jh=L.jh||[]).push([L.age,id]);
-      return specChoice(id,()=>log(T(first?'💼 {job}(으)로 취업했다.':'💼 {job}(으)로 직업을 바꿨다.',{job:jobName()}),'good'));
+      return specChoice(id,()=>id==='founder'?log('🚀 사업을 시작했다!','good'):log(T(first?'💼 {job}(으)로 취업했다.':'💼 {job}(으)로 직업을 바꿨다.',{job:jobName()}),'good'));
     }};
   })};
 }
@@ -1187,7 +1187,7 @@ function stage2(){
   }else if(L.job){
     L.income=calcIncome();
     if(L.level<5&&Math.random()<(.06+.012*S.con)*(hasT('promo')?1.15:1)){
-      L.level++;log(T('⬆ 승진했다! (직급 {l})',{l:L.level}),'good');
+      L.level++;log(T(L.biz||L.job==='founder'?'⬆ 일이 한 단계 올라섰다. (실력 {l}단계)':'⬆ 승진했다! (직급 {l})',{l:L.level}),'good');
     }
     L.exp++;
   }else if(a<19){
@@ -1490,7 +1490,7 @@ function personal(next){
   const sev=1-LE()/30;
   const major=a>=12&&Math.random()<(a>=25?.25:.08);
   if(!major){
-    const e=pick(MINOR);S.hp=clamp(S.hp+e.hp*sev,0,10);
+    const fresh=MINOR.filter(x=>!usedN('i_'+x.t));const e=pick(fresh.length?fresh:MINOR);useUp('i_'+e.t);S.hp=clamp(S.hp+e.hp*sev,0,10);
     meta.seen.e[e.t]=1;
     const c=.02*med*(.5+Math.random()),kid=a<19&&typeof L.fam==='number';
     pay(c);

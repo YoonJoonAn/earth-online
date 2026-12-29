@@ -98,7 +98,7 @@
   // 회사 이름 추천: 앞말 + 뒷말
   const NAMES = { head: lines([['푸른', 'Blue'], ['새벽', 'Dawn'], ['든든', 'Sturdy'], ['하늘', 'Sky'], ['우리', 'Our'], ['별빛', 'Starlight'], ['한결', 'Steady'], ['초록', 'Green'], ['바다', 'Ocean'], ['햇살', 'Sunny']]), tail: lines([['나무', 'Tree'], ['언덕', 'Hill'], ['마루', 'Summit'], ['지구', 'Earth'], ['마음', 'Heart'], ['다리', 'Bridge'], ['등대', 'Lighthouse'], ['샘', 'Spring']]) };
   // 회사 단계: [필요 평판, 이름, 영어, 소득 배율]
-  const STAGE = [[-99, '막 문 연 곳', 'Just opened', .8], [3, '단골이 생긴 곳', 'Has regulars', .95], [8, '지역에서 유명한 곳', 'Locally famous', 1.1], [14, '전국 브랜드', 'National brand', 1.3], [21, '업계를 대표하는 곳', 'Industry leader', 1.55]].map(([p, k, e, m]) => ({ p, n: t(k, e), m }));
+  const STAGE = [[-99, '막 문 연 곳', 'Just opened', .8], [3, '단골이 생긴 곳', 'Has regulars', 1], [8, '지역에서 유명한 곳', 'Locally famous', 1.1], [14, '전국 브랜드', 'National brand', 1.3], [21, '업계를 대표하는 곳', 'Industry leader', 1.55]].map(([p, k, e, m]) => ({ p, n: t(k, e), m }));
   // 회사 일: 평판 p 를 움직인다
   const BO = (l, le, c, p, odds, gain, lose, ok, oke, no, noe) => ({ l: t(l, le), c, p, odds, gain, lose, ok: t(ok, oke), no: t(no, noe) });
   const BE = (id, title, te, text, xe, opts) => ({ id, title: t(title, te), text: t(text, xe), opts });
