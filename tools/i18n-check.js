@@ -28,6 +28,7 @@ const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 if (LANG !== 'ko') vm.runInContext(fs.readFileSync(path.join(root, 'locales', LANG + '.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'story.js'), 'utf8'), sandbox);
 vm.runInContext(src + `
 ;globalThis.__api={get L(){return L},set meta(v){meta=v},get meta(){return meta},defMeta,startLife,advance,renderHome,TRAITS,get LANG(){return LANG}};`, sandbox);
 const A = sandbox.__api;
@@ -41,7 +42,7 @@ for (let i = 0; i < RUNS; i++) {
   A.meta.hist = [{ c: 'KR', by: 1990, job: 'doctor', win: true, age: 40, pts: 100, ratio: 1.2 }];
   A.startLife();
   let g = 0;
-  while (!A.L.ended && g++ < 300) {
+  while (!A.L.ended && g++ < 900) {
     if (A.L.pending) {
       const ok = opts.filter(o => !o.dis);
       (Math.random() < .5 ? ok[0] : ok[Math.floor(Math.random() * ok.length)]).fn();

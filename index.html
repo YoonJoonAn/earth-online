@@ -351,6 +351,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 <script src="config.js"></script>
 <script src="cloud.js"></script>
 <script src="art.js"></script>
+<script src="story.js"></script>
 <script>
 'use strict';
 /* ========== 유틸 ========== */
@@ -373,7 +374,7 @@ function T(k,v){
 }
 /* 받침에 맞춰 조사를 고른다: 여동생이(가) → 여동생이, 근로자(으)로 → 근로자로, 원를 → 원을 */
 function josa(s){
-  return String(s).replace(/원((?:<\/\w+>)*)를/g,'원$1을').replace(/([가-힣])((?:<\/\w+>)*)(이\(가\)|은\(는\)|을\(를\)|\(으\)로)/g,(m,c,tag,p)=>{
+  return String(s).replace(/원((?:<\/\w+>)*)를/g,'원$1을').replace(/([가-힣])((?:<\/\w+>|”)*)(이\(가\)|은\(는\)|을\(를\)|\(으\)로)/g,(m,c,tag,p)=>{
     const j=(c.charCodeAt(0)-44032)%28;
     if(p==='(으)로')return c+tag+(j&&j!==8?'으로':'로');
     return c+tag+{'이(가)':j?'이':'가','은(는)':j?'은':'는','을(를)':j?'을':'를'}[p];
@@ -637,6 +638,140 @@ function relName(sb){ // 나(성별) 기준 호칭
 // 미성년 시기의 비용은 집안 재산(fam)에서, 성인이 되면 내 저축에서 나간다
 const funds=()=>L.age<19&&typeof L.fam==='number'?L.fam*median(L.country,L.year):L.savings;
 function pay(c){if(L.age<19&&typeof L.fam==='number')L.fam-=c/median(L.country,L.year);else L.savings-=c}
+/* ========== 이야기 데이터(story.js): 다양한 일상·선택 이벤트, 세부 직업, 개업·회사 ========== */
+const SY=typeof STORY!=='undefined'?STORY:null;
+if(SY)MINOR.push(...SY.MINOR);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 한 인생 안에서 같은 것은 다시 나오지 않게 기록한다 */
+const usedN=k=>(L.used&&L.used[k])||0;
+const useUp=k=>{L.used=L.used||{};L.used[k]=usedN(k)+1};
+function daily(group){
+  if(!SY)return null;
+  const left=SY.DAILY[group].filter(s=>!usedN(s));
+  if(!left.length)return null;
+  const s=pick(left);useUp(s);return s;
+}
+const STAT_ORDER=['int','hp','con','luck','wealth'];
+const addStats=e=>{for(const k in e||{})L.stats[k]=clamp(L.stats[k]+e[k],0,10)};
+const effText=e=>STAT_ORDER.filter(k=>e&&e[k]).map(k=>`${T(STATK[k])} ${e[k]>0?'+':'−'}${Math.abs(e[k])}`);
+function eventFits(e){
+  const a=L.age;
+  if(a<e.a||a>e.b||usedN(e.id))return false;
+  const work=L.job&&!L.retired;
+  if(e.who==='')return true;
+  if(e.who==='job')return !!work;
+  if(e.who==='student')return L.edu==='uni'&&a<=23;
+  if(e.who==='married')return !!L.married;
+  if(e.who==='kid')return (L.kidBirths||[]).some(b=>a-b>=5&&a-b<=18);
+  return !!work&&JOBS[L.job].cat===e.who; // 직업 계열
+}
+function storyEvent(next){
+  if(!SY||L.age<4||Math.random()>=(L.age<19?.5:.42))return next();
+  let pool=SY.EVENTS.filter(eventFits);
+  // 지난 인생에서 못 본 이벤트를 먼저 보여 준다
+  const fresh=pool.filter(e=>!(meta.seen.ev||{})[e.id]);
+  if(fresh.length&&Math.random()<.75)pool=fresh;
+  if(!pool.length)return next();
+  const e=pick(pool);useUp(e.id);(meta.seen.ev=meta.seen.ev||{})[e.id]=1;
+  const med=median(L.country,L.year),emo=T(e.title).split(' ')[0],money=m=>fmt(L.country,Math.abs(m)*med);
+  return ask({other:1,title:e.title,text:e.text,art:e.art,opts:e.opts.map(o=>({
+    label:o.l,art:e.art,
+    desc:[...effText(o.e),o.c>0?T('비용 {c}',{c:money(o.c)}):o.c<0?T('수입 {c}',{c:money(o.c)}):'',o.g?T('결과는 운에 달렸다'):''].filter(Boolean).join(' · ')||T('비용 없음'),
+    dis:o.c>0&&funds()-o.c*med<-4*med?'빚을 더 질 수 없다':'',
+    fn(){
+      if(o.c)pay(o.c*med);
+      addStats(o.e);
+      const cost=o.c?` <b>${o.c>0?'−':'+'}${money(o.c)}</b>`:'';
+      log(`${T(e.title)} — ${T(o.r)}${cost}`,o.c>0?'bad':'good');
+      if(o.g){
+        const [p,mult,ok,no,okE,noE]=o.g,win=Math.random()<clamp(p+(LE()-5)*.025,.05,.95);
+        addStats(win?okE:noE);
+        const gain=win&&mult?mult*med:0;
+        if(gain){if(L.age<19&&typeof L.fam==='number')L.fam+=mult;else L.savings+=gain;popGain('+'+fmt(L.country,gain),T(e.title),T(ok),'win')}
+        log(`${win?'🌟':'💧'} ${T(ok&&win?ok:no)}${gain?` <b>+${fmt(L.country,gain)}</b>`:''}`,win?'good':'bad');
+      }
+      if(typeof SC!=='undefined'){SC.key=e.art;SC.pri=80}
+    }}))},next);
+}
+/* ----- 세부 직업 ----- */
+const specOf=()=>SY&&L&&L.job&&L.spec?(SY.SPEC[L.job]||[]).find(s=>s.n===L.spec)||null:null;
+const jobName=()=>{const s=specOf();return T(s?s.n:JOBS[L.job].n)};
+/* 직업을 고른 뒤 세부 분야를 고른다. done: 고른 뒤 기록을 남기고, 창업가는 곧바로 회사 이름을 짓는다 */
+function specChoice(id,done){
+  L.spec=null;
+  const after=()=>{done();if(id==='founder'&&SY)return nameChoice(0)};
+  if(!SY||!SY.SPEC[id])return after();
+  return {title:T('{job} — 어떤 분야로 갈까?',{job:T(JOBS[id].n)}),text:'같은 직업이라도 분야에 따라 소득과 생활이 달라진다.',art:ART_JOB(id),opts:shuffle(SY.SPEC[id]).slice(0,4).map(s=>({
+    label:s.n,art:ART_JOB(id),
+    desc:[T('소득 ×{m}',{m:s.m.toFixed(2)}),s.v>=.1?T('변동 큼'):s.v<=-.1?T('안정적'):'',s.h<=-.05?T('건강 부담'):s.h>0?T('몸이 편함'):''].filter(Boolean).join(' · '),
+    fn(){L.spec=s.n;return after()}}))};
+}
+const ART_JOB=id=>typeof ART!=='undefined'?ART.JOB[id]:undefined;
+/* ----- 개업·회사 ----- */
+const bizKind=()=>T(SY.BIZ[L.job]||'회사');
+const bizStage=()=>{let r=SY.STAGE[0],i=0;SY.STAGE.forEach((s,k)=>{if(L.biz.pt>=s.p){r=s;i=k}});return {...r,i}};
+function suggestNames(){
+  const h=shuffle(SY.NAMES.head).slice(0,3),t=shuffle(SY.NAMES.tail).slice(0,3);
+  return h.map((x,i)=>T(x)+(LANG==='ko'?'':' ')+T(t[i]));
+}
+function openBiz(name,cost){
+  const med=median(L.country,L.year);
+  L.savings-=cost*med;
+  L.biz={name:esc(String(name).slice(0,20)),pt:0,top:0,since:L.age,job:L.job};
+  log(T('🏢 “{n}” — {k}의 문을 열었다. 이제 이 이름이 곧 평판이다.',{n:L.biz.name,k:bizKind()}),'good');
+  (L.bizNames=L.bizNames||[]).push(L.biz.name);
+}
+function nameChoice(cost){
+  return {title:T('🏢 {k} 이름 짓기',{k:bizKind()}),text:'이름을 직접 짓거나 추천에서 고른다. 평판이 쌓이면 이 이름이 소득을 키운다.',art:'shop',
+    input:{placeholder:'회사 이름 (최대 20자)',ok:v=>openBiz(v,cost)},
+    opts:suggestNames().map(n=>({label:'🏷 '+n,art:'shop',desc:cost?T('개업 비용 {c}',{c:fmt(L.country,cost*median(L.country,L.year))}):T('이 이름으로 시작'),fn(){openBiz(n,cost)}}))};
+}
+function closeBiz(msg,keep){
+  if(!L.biz)return;
+  const med=median(L.country,L.year),v=Math.max(0,L.biz.pt)*(keep||0)*med;
+  L.savings+=v;
+  log(T(msg,{n:L.biz.name})+(v?` <b>+${fmt(L.country,v)}</b>`:''),v?'good':'bad');
+  L.biz=null;
+}
+function bizOffer(next){
+  const a=L.age;
+  if(!SY||L.biz||!L.job||L.retired||L.job==='founder'||!SY.BIZ[L.job]||L.exp<(L.job==='restaurant'?1:4)||a>55||(L.bizAsk||0)>=2)return next();
+  if(Math.random()>=(L.job==='restaurant'?.45:.18))return next();
+  L.bizAsk=(L.bizAsk||0)+1;
+  const med=median(L.country,L.year),cost=.4;
+  return ask({other:1,title:T('🏢 내 {k}을(를) 열어 볼까?',{k:bizKind()}),text:'독립하면 이름을 걸고 일하게 된다. 평판이 쌓이면 소득이 크게 늘지만, 무너지면 빚이 남는다.',art:'shop',opts:[
+    {label:'개업한다',art:'shop',desc:T('개업 비용 {c}',{c:fmt(L.country,cost*med)}),dis:L.savings-cost*med<-4*med?'빚을 더 질 수 없다':'',fn(){return nameChoice(cost)}},
+    {label:'지금 직장에 남는다',desc:'안정적으로 경력을 쌓는다',fn(){log('아직은 때가 아니라고 생각했다.','mut')}}]},next);
+}
+/* 회사 운영: 해마다 평판이 움직이고, 단계에 따라 소득 배율이 붙는다 */
+function bizYear(){
+  const b=L.biz;if(!b)return;
+  const S=L.stats;
+  b.pt+=.5+(S.con+LE()-10)*.12+randn()*1.1;
+  if(b.pt<-4){
+    L.savings-=.4*median(L.country,L.year);
+    closeBiz('🏚 “{n}”은(는) 결국 문을 닫았다. 빚이 남았다.',0);return;
+  }
+  const s=bizStage();
+  L.income*=s.m;
+  if(s.i>b.top){b.top=s.i;log(T('🏢 “{n}” 성장 — {s}! (소득 ×{m})',{n:b.name,s:T(s.n),m:s.m}),'good')}
+}
+function bizEvent(next){
+  if(!SY||!L.biz||L.retired||Math.random()>=.35)return next();
+  let pool=SY.BIZEV.filter(e=>usedN('b_'+e.id)<2&&L.lastBiz!==e.id);
+  if(!pool.length)return next();
+  const e=pick(pool);useUp('b_'+e.id);L.lastBiz=e.id;
+  const med=median(L.country,L.year),n=L.biz.name;
+  return ask({other:1,title:e.title,text:T(e.text,{n}),art:'shop',opts:e.opts.map(o=>({
+    label:o.l,art:'shop',desc:(o.c?T('비용 {c}',{c:fmt(L.country,o.c*med)}):T('비용 없음'))+' · '+T('결과는 운에 달렸다'),
+    dis:o.c&&L.savings-o.c*med<-4*med?'빚을 더 질 수 없다':'',
+    fn(){
+      L.savings-=o.c*med;
+      const win=Math.random()<clamp(o.odds+(LE()-5)*.025,.05,.95);
+      L.biz.pt+=win?o.gain:o.lose;
+      log(`🏢 “${n}”: ${T(win?o.ok:o.no)}${o.c?` <b>−${fmt(L.country,o.c*med)}</b>`:''}`,win?'good':'bad');
+    }}))},next);
+}
 function newLife(){
   const ctSel=(typeof store!=='undefined'&&store.get('jigu_ct'))||'any',inCt=k=>ctSel==='any'||CT[k]===ctSel;
   let cs=Object.keys(COUNTRIES).filter(k=>k!==meta.lastC&&inCt(k));
@@ -674,7 +809,7 @@ function newLife(){
 /* ========== 장면 그림(art.js): 화면의 중심. 그림이 없는 환경(SIM·테스트)에서는 아무것도 하지 않는다 ========== */
 const hasArt=()=>!SIM&&typeof ART!=='undefined';
 const stageOf=a=>a<3?'baby':a<13?'child':a<19?'teen':a<65?'adult':'elder';
-const artCtx=()=>({g:L.gender||'M',stage:stageOf(L.age),c:L.country,v:L.age});
+const artCtx=()=>({g:L.gender||'M',stage:stageOf(L.age),c:L.country,v:L.age,name:L.biz?L.biz.name:''});
 let SC={head:'',lines:[],key:null,pri:-1,choice:null,title:''};
 function defaultScene(){
   const a=L.age;
@@ -709,6 +844,7 @@ function drawScene(){
 /* 선택지 카드 그림 */
 const OPT_ART={'가까운 곳으로 다녀온다':'travel','가족으로 맞이한다':'pet','가지 못한다':'sad','거절한다':'home','검진을 받는다':'checkup','결혼 상대를 찾아본다':'love','경기장에 직접 간다':'worldcup','공부에 집중':'study','관심 없다':'home','다양한 경험과 취미':'travel','대학 진학':'university','대학 진학 준비':'study','돈을 빌려 드린다':'gift','마음만 두고 지나간다':'life','마음으로 응원한다':'cheer','먼 나라로 떠난다':'travel','먼저 알아본다':'news','모든 것을 쏟아붓는다':'athlete','바로 취업':'job','바빠서 미룬다':'job','본업에 집중한다':'job','부업을 한다':'restaurant','분산 투자 (지수 펀드)':'stockup','비혼으로 살기':'home','빌려준다':'friend','사지 않는다':'life','실업계·일찍 취업':'factory','아이를 갖는다':'newborn','예·적금에 넣는다':'money','예술과 창작':'studio','예체능·창작 진로':'stage','용돈을 드린다':'gift','운동과 야외 놀이':'athlete','이번에는 쉰다':'home','이번에는 여유가 없다':'loss','이직한다':'promotion','자원봉사로 참여한다':'volunteer','정중히 거절한다':'home','제대로 치료받는다':'hospital','종목 몰빵·테마주':'stockdown','지금 일을 계속한다':'job','지금은 미룬다':'life','지금은 일과 커리어에 집중':'code','직접 참석한다':'party','집에서 쉰다':'home','참고 버틴다':'sad','창업한다':'startup','책과 호기심':'elementary','축의금만 보낸다':'money','치료비를 보탠다':'hospital','친구들과 모여 응원한다':'cheer','친구들과 어울리기':'friend','컨디션 관리에 집중한다':'checkup','투자하지 않는다':'home','투자한다':'stockup','학비를 보태 준다':'university','학원에 등록한다':'study','한 장 산다':'lottery','해외 유학 준비':'migrate','형편이 안 된다':'loss','혼자 독학한다':'study','휴직하고 요양한다':'home','이민한다':'migrate','의·법학':'doctor','공학·자연':'engineer','경영·경제':'job','예술·체육':'studio'};
 function optArt(o){
+  if(o.art)return o.art;
   const raw=String(o.label);
   if(OPT_ART[raw])return OPT_ART[raw];
   const job=Object.keys(JOBS).find(id=>raw.startsWith(T(JOBS[id].n)+' ·'));
@@ -797,7 +933,7 @@ function ask(ch,cont){
     const nx=o.fn();if(nx)return ask(nx,cont);return cont();
   }
   L.pending=true;eventFx();
-  if(hasArt()){const h=ART.pick(T(ch.title))||ART.pick(T(ch.text));SC.choice=h?h.key:defaultScene();SC.title=T(ch.title)}
+  if(hasArt()){const h=ART.pick(T(ch.title))||ART.pick(T(ch.text));SC.choice=ch.art||(h?h.key:defaultScene());SC.title=T(ch.title)}
   const box=$('#choice');
   box.style.display='block';
   box.innerHTML=`<h3>${T(ch.title)}</h3><p>${T(ch.text)}</p><div class="opts"></div>`;
@@ -815,7 +951,18 @@ function ask(ch,cont){
     };
     wrap.appendChild(b);
   });
-  if(ch.other){ // '기타'는 맨 끝에 둔다. 적은 문구의 키워드에 따라 작은 효과가 있고, 문구는 기록(데이터 수집)된다
+  if(ch.input){ // 직접 이름 짓기
+    const row=document.createElement('form');row.className='other';row.setAttribute('autocomplete','off');
+    row.innerHTML=`<input maxlength="20" placeholder="${T(ch.input.placeholder)}"><button class="pri" type="submit">${T('이 이름으로')}</button>`;
+    let done=false;
+    row.onsubmit=e=>{
+      e.preventDefault();if(done)return;
+      const inp=row.querySelector('input'),v=(typeof inp.value==='string'?inp.value:'').trim();if(!v)return;
+      done=true;L.pending=false;box.style.display='none';ch.input.ok(v);render();cont();
+    };
+    wrap.appendChild(row);
+  }
+  if(ch.other&&!ch.input){ // '기타'는 맨 끝에 둔다. 적은 문구의 키워드에 따라 작은 효과가 있고, 문구는 기록(데이터 수집)된다
     const ob=document.createElement('button');ob.className='opt';ob.innerHTML=`${hasArt()?`<span class="oart">${ART.scene('write',artCtx(),'')}</span>`:'<span class="oi">✍</span>'}<span class="ot"><b>${T('기타 (직접 입력)')}</b><small>${T('하고 싶은 선택을 직접 적는다 · 내용에 따라 작은 효과')}</small></span>`;
     ob.onclick=()=>{
       ob.style.display='none';
@@ -868,17 +1015,20 @@ function jobChoice(mode){
   return {title:titles[mode],text:texts[mode],opts:jobPool(mode).map(id=>{
     const j=JOBS[id];
     return {label:`${T(j.n)} · ${T(CATS[j.cat])}`,desc:T('중위소득 ×{lo}~{hi}',{lo:j.lo,hi:j.hi})+((j.vol||0)>=.3?T(' · 변동 큼'):''),fn(){
-      if(!first){L.exp=Math.floor(L.exp*.5);L.level=0}
+      if(!first){closeBiz('🏢 “{n}”을(를) 정리했다.',.15);L.exp=Math.floor(L.exp*.5);L.level=0}
       L.job=id;L.jobStart=L.age;meta.seen.j[id]=1;(L.jh=L.jh||[]).push([L.age,id]);
-      log(T(first?'💼 {job}(으)로 취업했다.':'💼 {job}(으)로 직업을 바꿨다.',{job:T(j.n)}),'good');
+      return specChoice(id,()=>log(T(first?'💼 {job}(으)로 취업했다.':'💼 {job}(으)로 직업을 바꿨다.',{job:jobName()}),'good'));
     }};
   })};
 }
 function careerChoice(){
   const opts=[{label:'지금 일을 계속한다',desc:'안정적으로 경력을 쌓는다',fn(){log('이대로 계속 가기로 했다.','mut')}},
     {label:'이직한다',desc:'다른 직업으로 옮긴다 (경력 절반)',fn(){return jobChoice('career')}}];
+  if(SY&&!L.biz&&L.job!=='founder'&&SY.BIZ[L.job]&&L.exp>=3)opts.push({label:'독립해서 개업한다',art:'shop',desc:'경력을 살려 내 이름을 건다',fn(){return nameChoice(.4)}});
   if(L.job!=='founder')opts.push({label:'창업한다',desc:'위험하지만 큰 성공도 가능하다',fn(){
-    L.exp=Math.floor(L.exp*.5);L.level=0;L.job='founder';L.jobStart=L.age;meta.seen.j.founder=1;(L.jh=L.jh||[]).push([L.age,'founder']);log('🚀 사업을 시작했다!','good');
+    closeBiz('🏢 “{n}”을(를) 정리했다.',.15);
+    L.exp=Math.floor(L.exp*.5);L.level=0;L.job='founder';L.jobStart=L.age;meta.seen.j.founder=1;(L.jh=L.jh||[]).push([L.age,'founder']);
+    return specChoice('founder',()=>log('🚀 사업을 시작했다!','good'));
   }});
   return {title:T('{a}세의 갈림길',{a:L.age}),text:'앞으로의 커리어를 어떻게 할까?',opts};
 }
@@ -972,7 +1122,8 @@ function calcIncome(){
     if(eff<0&&hasT('crisis'))eff*=.5;
     mac*=1+eff;
   }
-  const vol=j.vol||.05;
+  const sp=specOf();if(sp)m*=sp.m;
+  const vol=Math.max(.03,(j.vol||.05)+(sp?sp.v:0));
   const noise=clamp(Math.exp(vol*randn()-vol*vol/2+.04*(LE()-5)),.15,4);
   let tr=1;
   if(hasT('diligent'))tr*=1+.1*Math.min(L.exp,10)/10;
@@ -1030,7 +1181,7 @@ function stage2(){
   L.income=0;
   if(student){
     L.savings-=(1-S.wealth/10)*.3*med;
-    log('📚 대학에서 공부하는 한 해를 보냈다.','mut');
+    log(daily('uni')||'📚 대학에서 공부하는 한 해를 보냈다.','mut');
   }else if(L.retired){
     L.income=.3*med;
   }else if(L.job){
@@ -1040,10 +1191,16 @@ function stage2(){
     }
     L.exp++;
   }else if(a<19){
-    if(a<7)log('유년기를 보냈다.','mut');
-    else if(a<13)log('초등학교에 다닌다.','mut');
-    else if(a<16)log('중학교에 다닌다.','mut');
-    else log('고등학교에 다닌다.','mut');
+    if(a<7)log(daily('baby')||'유년기를 보냈다.','mut');
+    else if(a<13)log(daily('elem')||'초등학교에 다닌다.','mut');
+    else if(a<16)log(daily('middle')||'중학교에 다닌다.','mut');
+    else log(daily('high')||'고등학교에 다닌다.','mut');
+  }
+  { // 세부 직업의 몸 부담, 회사 성장, 그해의 한 장면
+    const sp=specOf();
+    if(sp&&sp.h&&!L.retired&&!student)S.hp=clamp(S.hp+sp.h,0,10);
+    if(L.retired){closeBiz('🏢 “{n}”을(를) 넘기고 은퇴했다.',.25);const d=Math.random()<.6&&daily('old');if(d)log(d,'mut')}
+    else if(L.job&&!student){bizYear();const d=Math.random()<.35&&daily(JOBS[L.job].cat);if(d)log(d,'mut')}
   }
   if(a>=19&&!student)L.savings+=L.income-.8*med;
   /* 가족: 맞벌이 순효과(+), 양육비(-), 노후 자녀 지원(+) */
@@ -1060,7 +1217,8 @@ function stage2(){
       if(Math.abs(g)>=.15)log(T(g>0?'📈 주식이 {p}% 올랐다. (평가액 {a})':'📉 주식이 {p}% 떨어졌다. (평가액 {a})',{p:Math.round(Math.abs(g)*100),a:fmt(L.country,L.stock)}),g>0?'good':'bad');
     }
   }
-  familyEvent(()=>lifeEvent(()=>migrateEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))))));
+  const rest=()=>migrateEvent(()=>sportsFan(()=>invest(()=>lottery(()=>personal(stage3)))));
+  familyEvent(()=>bizOffer(()=>bizEvent(()=>storyEvent(()=>lifeEvent(rest)))));
 }
 /* 복권·연금복권: 성인(19~79세)이 되면 해마다 약 10% 확률로 살 기회가 온다.
    당첨금은 저축에만 더해지고 '목표 소득'에는 포함되지 않는다. 확률·금액은 임시값이며 운이 높으면 당첨 확률이 최대 +50% */
@@ -1096,11 +1254,15 @@ function familyEvent(next){
   // 3) 무작위 가족 사건
   if(a<3||a>60||Math.random()>=.13)return next();
   const pool=[];
-  pool.push('hurt','biz');
+  if(usedN('f_hurt')<2)pool.push('hurt');
+  if(!usedN('f_biz'))pool.push('biz');
   if(!adult)pool.push('jobloss','raise');
   if(adult&&sibs.length&&a>=23&&L.savings>.3*med)pool.push('sibloan');
+  if(usedN('f_sibloan')>=2&&pool.includes('sibloan'))pool.splice(pool.indexOf('sibloan'),1);
+  if(usedN('f_support')>=2&&pool.includes('support'))pool.splice(pool.indexOf('support'),1);
   if(adult&&a>=25)pool.push('support');
-  const ev=pick(pool);
+  if(!pool.length)return next();
+  const ev=pick(pool);useUp('f_'+ev);
   if(ev==='hurt'){
     const m=rnd(.15,.5);
     if(!adult){L.fam-=m;log(T('🩹 부모님이 다치셨다. 치료비로 집안 재산이 {a} 줄었다.',{a:A(m)}),'bad');return next()}
@@ -1143,6 +1305,7 @@ function migrateEvent(next){
   const dests=Object.keys(COUNTRIES).filter(c=>c!==L.country);
   const to=pick(dests),med=median(L.country,L.year),cost=.5*med,co=COUNTRIES[to];
   const move=()=>{
+    closeBiz('🏢 “{n}”을(를) 정리했다.',.15);
     const r=fxRate(L.country,L.year)/fxRate(to,L.year),from=L.country,S=L.stats;
     L.savings=L.savings*r-cost*r;L.stock=(L.stock||0)*r;L.income*=r;L.incs=(L.incs||[]).map(v=>v*r);
     (L.loans||[]).forEach(x=>x.amt*=r);
@@ -1159,7 +1322,7 @@ function migrateEvent(next){
 }
 function lifeEvent(next){
   const a=L.age;
-  if(a<19||a>75||Math.random()>=.12)return next();
+  if(a<19||a>75||Math.random()>=.1)return next();
   const S=L.stats,med=median(L.country,L.year),A=m=>fmt(L.country,m*med),M=m=>m*med;
   const dis=m=>L.savings-M(m)<-4*med?'빚을 더 질 수 없다':'';
   const pool=['pet','wedding'];
@@ -1168,7 +1331,9 @@ function lifeEvent(next){
   if(L.job&&!L.retired&&a<=55)pool.push('course');
   if(L.job&&!L.retired&&a>=22&&a<=50)pool.push('side');
   if(a>=35)pool.push('checkup');
-  const ev=pick(pool),O=(title,text,opts)=>ask({other:1,title,text,opts},next);
+  const open=pool.filter(k=>usedN('le_'+k)<(k==='checkup'?2:1));
+  if(!open.length)return next();
+  const ev=pick(open),O=(title,text,opts)=>ask({other:1,title,text,opts},next);useUp('le_'+ev);
   if(ev==='friend')return O('💬 친구의 투자 권유','친구가 "확실한 투자처"라며 돈을 맡겨 보라고 한다.',[
     {label:'투자한다',desc:T('비용 {c} · 대박일지 사기일지 모른다',{c:A(.2)}),dis:dis(.2),fn(){
       const r=Math.random(),m=M(.2);
@@ -1203,6 +1368,7 @@ function lifeEvent(next){
 function sportsFan(next){
   const title=L.sportNow;L.sportNow=null;
   if(!title)return next();
+  if(L.job!=='athlete'&&(L.sportAsk=(L.sportAsk||0)+1)>2){log(T('📺 {t}을(를) TV로 지켜보았다.',{t:T(title)}),'mut');return next()}
   const med=median(L.country,L.year),cost=.06*med,S=L.stats;
   // 프로 운동선수는 국가대표 발탁 → 출전 (실력과 건강이 높을수록 발탁·메달 확률이 오른다)
   if(L.job==='athlete'&&L.age>=17&&L.age<=38&&!L.retired){
@@ -1251,7 +1417,7 @@ function invest(next){
 }
 const LOTS={KR:['로또 6/45','연금복권 720+'],US:['파워볼','분할 지급 복권'],JP:['로또7','분할 지급 복권'],DE:['로또 6aus49','분할 지급 복권'],IN:['주 복권','분할 지급 복권'],BR:['메가세나','분할 지급 복권'],CN:['복지 복권','분할 지급 복권'],GB:['내셔널 로또','분할 지급 복권'],FR:['유로밀리옹','분할 지급 복권'],MX:['멜레테','분할 지급 복권'],AR:['퀴니 6','분할 지급 복권'],NG:['국영 로또','분할 지급 복권'],ZA:['남아공 파워볼','분할 지급 복권'],EG:['국영 복권','분할 지급 복권'],AU:['호주 파워볼','분할 지급 복권']};
 function lottery(next){
-  if(L.age<19||L.age>=80||Math.random()>=.1)return next();
+  if(L.age<19||L.age>=80||Math.random()>=.06)return next();
   const med=median(L.country,L.year),isAnn=Math.random()<.35,name=LOTS[L.country][isAnn?1:0];
   const cost=(isAnn?.02:.03)*med;
   if(!SIM&&typeof setTimeout!=='undefined'&&typeof document.body!=='undefined'&&document.body.appendChild){
@@ -1377,8 +1543,8 @@ function stage3(){
 
 /* ========== 종료/보상 ========== */
 /* ========== 인생 이야기: 결과 화면·환생 기록에 쓰는 요약 ========== */
-const MS_EMO=['🎓','💼','🚀','⬆','💍','👶','✈','🏅','🎖','🎊','😵','🏥','🛌','🌅','📉'];
-const WHY_EMO=['😵','🎊','🏥','🛌','🧰','📉','📈','🚑','🎁','💸','🏅','🎟','🚀','✈','💍','🎓','🏦'];
+const MS_EMO=['🎓','💼','🚀','🏢','🌟','⬆','💍','👶','✈','🏅','🎖','🎊','😵','🏥','🛌','🌅','📉'];
+const WHY_EMO=['🏢','🌟','😵','🎊','🏥','🛌','🧰','📉','📈','🚑','🎁','💸','🏅','🎟','🚀','✈','💍','🎓','🏦'];
 const plain=h=>String(h).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').replace(/ ≈ [^ ]*( [^ ]*)? ?원/g,'').trim();
 function lifeStory(reason,win,pts,tgt){
   const logs=(L.logs||[]).filter(x=>x[0]==='ln'&&x[3]!=null);
@@ -1451,7 +1617,7 @@ function endLife(reason){
   const why=T({win:'목표 연봉을 달성했다!',death:'생을 마감했다.',age:'천수를 누렸다.'}[reason]);
   const endArt=typeof ART!=='undefined'?`<div class="hero">${ART.scene(win?'win':reason==='age'?'retire':'death',{g:L.gender||'M',stage:stageOf(L.age),c:L.country},why)}</div>`:'';
   $('#endBox').innerHTML=`${endArt}<div class="big" style="color:${win?'var(--grn)':'var(--red)'}">${win?T('🎉 성공'):T('💀 실패')} — ${why}</div>
-   <p>${T('{c} · {b}년생 · {a}세 · {j} · 부모: {t}',{c:co.flag+' '+T(co.name),b:L.birth,a:L.age,j:L.job?T(JOBS[L.job].n):T('무직'),t:T(tier.n)})}</p>
+   <p>${T('{c} · {b}년생 · {a}세 · {j} · 부모: {t}',{c:co.flag+' '+T(co.name),b:L.birth,a:L.age,j:L.job?jobName():T('무직'),t:T(tier.n)})}</p>
    <div class="kv"><span>${T('생애 최고 소득')}</span><b>${T('{p}% (목표 {t})',{p:Math.round(L.peak*100),t:fmt(L.country,tgt)})}</b></div>
    <div class="kv"><span>${T('보상 계산')}</span><b>${win?T('{f} (성공)',{f:full}):`${full} × 0.5 × ${Math.min(1,L.peak).toFixed(2)}`}</b></div>
    <div class="kv"><span>${T('획득 환생 포인트')}</span><b style="color:var(--gold)">+${pts}</b></div>
@@ -1464,7 +1630,7 @@ function endLife(reason){
 function stageLabel(){
   const a=L.age;
   if(L.retired)return T('은퇴');
-  if(L.job)return T(JOBS[L.job].n);
+  if(L.job)return jobName();
   if(L.edu==='uni'&&a>=19)return T('대학생');
   if(a<7)return T('유아');
   return T('학생');
@@ -1496,7 +1662,7 @@ function renderStage(){
   const fam=[`<span class="chip ${L.married?'on':''}">${L.married?T('💍 기혼 ({a}세 결혼)',{a:L.marryAge}):L.single?T('🧍 비혼'):a>=19?T('🧍 미혼'):T('🏠 부모님과 함께')}</span>`]
     .concat(kids.map(k=>`<span class="chip on">${kidIcon(k)} ${T('자녀 {k}세',{k})}</span>`))
     .concat(L.gender?[`<span class="chip">${(L.sibs||[]).length?T('👫 형제자매 {n}명 · {o}',{n:(L.sibs||[]).length,o:T(ORD[L.order-1])}):T('👤 외동')}</span>`]:[])
-    .concat(L.job&&!L.retired?[`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:T(JOBS[L.job].n),n:L.exp})}</span>`]:[])
+    .concat(L.job&&!L.retired?[`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:jobName(),n:L.exp})}</span>${L.biz?`<span class="chip on">🏢 ${L.biz.name}</span>`:''}`]:[])
     .concat(L.gender&&a<19?[`<span class="chip">${T('👪 부모님: {j}',{j:T(L.parentJob)})}</span>`]:[]).join('');
   const tl=STAGES.map((x,i)=>`<div class="${i<idx?'done':i===idx?'cur':''}"><i></i>${T(x.n)}<br>${x.r}</div>`).join('');
   window._sum={face,fam};
@@ -1509,7 +1675,7 @@ function renderSum(){
   const S=L.stats,co=COUNTRIES[L.country],minor=L.age<19&&typeof L.fam==='number';
   const money=minor?fmt(L.country,L.fam*median(L.country,L.year)):fmt(L.country,L.savings);
   const neg=minor?L.fam<0:L.savings<0;
-  const job=L.job&&!L.retired?`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:T(JOBS[L.job].n),n:L.exp})}</span>`:`<span class="chip">${stageLabel()}</span>`;
+  const job=L.job&&!L.retired?`<span class="chip on">${T('💼 {j} · 경력 {n}년',{j:jobName(),n:L.exp})}</span>${L.biz?`<span class="chip on">🏢 ${L.biz.name}</span>`:''}`:`<span class="chip">${stageLabel()}</span>`;
   el.innerHTML=`<div class="sum"><div class="avatar sm">${window._sum.face}</div><div><b>${T('{a}세',{a:L.age})} · ${co.flag} ${T(co.name)} · ${T('{y}년',{y:L.year})}</b>${L.job&&!L.retired?'':`<div class="sumrow">${job}</div>`}</div></div>
    <div class="sumrow">${window._sum.fam}</div>
    <div class="sumrow sumst"><span>${T(minor?'집안 재산':'저축/빚')} <b style="color:${neg?'var(--red)':'inherit'}">${money}</b></span>${['int','hp','con','luck','wealth'].map(k=>`<span>${T(STATK[k])} <b>${S[k].toFixed(1)}</b></span>`).join('')}</div>`;
@@ -1551,6 +1717,10 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 const statCost=lv=>40+35*lv;
 /* 패치내역: 플레이어에게 중요한 변경만 요약한다(내부 작업·운영 도구는 넣지 않는다). 새 패치는 맨 앞에 추가 */
 const PATCHES=[
+  {d:'2026-12-29',t:'다양한 사건, 세부 직업, 내 회사',items:[
+    '🎲 어린 시절부터 노년까지 새 사건이 많이 늘었고, 같은 문장·사건의 반복이 크게 줄었어요',
+    '🧑‍⚕️ 직업을 고른 뒤 세부 분야까지 골라요 (의사 → 치과·소아과 등)',
+    '🏢 개업하거나 창업하면 회사 이름을 짓고, 평판이 쌓이면 소득이 커져 성공에 가까워져요']},
   {d:'2026-12-29',t:'그림으로 보는 인생',items:[
     '🖼 인생 화면이 그림 장면 중심으로 바뀌었어요: 학교·직업·결혼·병원·뉴스 같은 일이 그림으로 나와요',
     '🃏 선택지마다 그림 카드가 생겼고, 홈과 결과 화면에도 그림이 나와요',

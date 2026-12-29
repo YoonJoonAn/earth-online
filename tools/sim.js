@@ -22,6 +22,8 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
+const storyFile = path.join(path.dirname(FILE), 'story.js');
+if (fs.existsSync(storyFile)) vm.runInContext(fs.readFileSync(storyFile, 'utf8'), sandbox);
 vm.runInContext(src + `
 ;globalThis.__api={get L(){return L},get meta(){return meta},set meta(v){meta=v},
   JOBS,COUNTRIES,EVENTS,defMeta,newLife,advance,setSIM(v){SIM=v}};`, sandbox);
